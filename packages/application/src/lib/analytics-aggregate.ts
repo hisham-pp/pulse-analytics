@@ -566,10 +566,36 @@ export function buildDashboardSummary({
 
       if (ev.referrer) {
         try {
-          const host = new URL(ev.referrer).hostname || ev.referrer;
-          addToBreakdown(referrerMap, host, ev.visitor_id, "Direct");
+          const refHost = new URL(ev.referrer).hostname
+            .replace(/^www\./i, "")
+            .toLowerCase();
+          let pageHost = "";
+          if (ev.url) {
+            try {
+              pageHost = new URL(ev.url).hostname
+                .replace(/^www\./i, "")
+                .toLowerCase();
+            } catch {
+              pageHost = "";
+            }
+          }
+          if (!refHost || (pageHost && refHost === pageHost)) {
+            addToBreakdown(
+              referrerMap,
+              "Direct / None",
+              ev.visitor_id,
+              "Direct / None",
+            );
+          } else {
+            addToBreakdown(referrerMap, refHost, ev.visitor_id, "Direct / None");
+          }
         } catch {
-          addToBreakdown(referrerMap, ev.referrer, ev.visitor_id, "Direct");
+          addToBreakdown(
+            referrerMap,
+            ev.referrer.replace(/^www\./i, ""),
+            ev.visitor_id,
+            "Direct / None",
+          );
         }
       } else {
         addToBreakdown(

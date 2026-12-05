@@ -28,10 +28,7 @@ import {
   YAxis,
 } from "recharts";
 import { createClient } from "@/lib/supabase/client";
-import type {
-  AnalyticsApp,
-  BreakdownItem,
-} from "@/lib/types";
+import type { AnalyticsApp } from "@/lib/types";
 import { GlobalFilters, FilterState } from "@/components/GlobalFilters";
 import { SessionTimelineDrawer } from "@/components/SessionTimelineDrawer";
 import { FrictionTable } from "@/components/FrictionTable";
@@ -40,6 +37,8 @@ import { ClickHeatmap } from "@/components/ClickHeatmap";
 import { FunnelBuilder } from "@/components/FunnelBuilder";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { CoreAutocomplete } from "@/components/core/CoreAutocomplete";
+import { BreakdownCard, ReferrersCard } from "@/components/OverviewBreakdowns";
+import { CountryFlag } from "@/components/AnalyticsIcons";
 import { useAppDispatch } from "@/store/hooks";
 import {
   analyticsApi,
@@ -66,55 +65,6 @@ function formatDuration(ms: number): string {
   const min = Math.floor(sec / 60);
   const rem = sec % 60;
   return `${min}m ${rem}s`;
-}
-
-function BreakdownCard({
-  title,
-  items,
-  emptyLabel = "No data yet",
-}: {
-  title: string;
-  items: BreakdownItem[];
-  emptyLabel?: string;
-}) {
-  const max = items.reduce((acc, item) => Math.max(acc, item.count), 1);
-
-  return (
-    <section className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
-      <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-zinc-200">{title}</h3>
-        <span className="text-xs text-zinc-500">Events / Visitors</span>
-      </div>
-      {items.length === 0 ? (
-        <p className="py-6 text-center text-xs text-zinc-500">{emptyLabel}</p>
-      ) : (
-        <ul className="space-y-2.5">
-          {items.map((item) => {
-            const pct = Math.max(4, Math.round((item.count / max) * 100));
-            return (
-              <li key={item.label} className="relative overflow-hidden rounded-lg">
-                <div
-                  className="absolute inset-y-0 left-0 rounded-lg bg-indigo-500/12"
-                  style={{ width: `${pct}%` }}
-                />
-                <div className="relative flex items-center justify-between px-3 py-1.5 text-xs">
-                  <span className="truncate pr-3 font-medium text-zinc-200">
-                    {item.label}
-                  </span>
-                  <span className="shrink-0 tabular-nums text-zinc-400">
-                    <strong className="font-semibold text-zinc-100">
-                      {item.count.toLocaleString()}
-                    </strong>{" "}
-                    <span className="text-zinc-500">({item.uniqueVisitors})</span>
-                  </span>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </section>
-  );
 }
 
 export default function AnalyticsDashboard({ initialApps, userEmail }: Props) {
@@ -520,14 +470,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                   <BreakdownCard title="Top Pages" items={summary?.topPages ?? []} />
-                  <BreakdownCard title="Countries" items={summary?.countries ?? []} />
+                  <BreakdownCard
+                    title="Countries"
+                    items={summary?.countries ?? []}
+                    kind="country"
+                  />
                   <BreakdownCard title="Browsers" items={summary?.browsers ?? []} />
                   <BreakdownCard
                     title="Operating Systems"
                     items={summary?.operatingSystems ?? []}
                   />
                   <BreakdownCard title="Devices" items={summary?.devices ?? []} />
-                  <BreakdownCard title="Referrers" items={summary?.referrers ?? []} />
+                  <ReferrersCard
+                    referrers={summary?.referrers ?? []}
+                    utmAttribution={summary?.utmAttribution ?? []}
+                  />
                 </div>
               </div>
             )}
@@ -654,7 +611,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                               </div>
                             </td>
                             <td className="py-2.5 pr-4 text-zinc-300">
-                              {u.country || "Unknown"}
+                              <CountryFlag country={u.country} />
                             </td>
                             <td className="py-2.5 pr-4 text-zinc-300">
                               {u.browser || "Unknown"} / {u.os || "Unknown"}
@@ -745,7 +702,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                                 : ev.event_name || ev.title || "-"}
                             </td>
                             <td className="py-2.5 pr-4 text-zinc-300">
-                              {ev.country || "Unknown"}
+                              <CountryFlag country={ev.country} />
                             </td>
                             <td className="py-2.5 pr-4 text-zinc-300">
                               {ev.browser || "Unknown"}

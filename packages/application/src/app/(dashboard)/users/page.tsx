@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useDashboardSummary } from "@/hooks/useDashboardContext";
+import { CountryFlag } from "@/components/AnalyticsIcons";
 
 export default function UsersPage() {
   const router = useRouter();
@@ -71,7 +72,7 @@ export default function UsersPage() {
                     </div>
                   </td>
                   <td className="py-2.5 pr-4 text-zinc-300">
-                    {u.country || "Unknown"}
+                    <CountryFlag country={u.country} />
                   </td>
                   <td className="py-2.5 pr-4 text-zinc-300">
                     {u.browser || "Unknown"} / {u.os || "Unknown"}
