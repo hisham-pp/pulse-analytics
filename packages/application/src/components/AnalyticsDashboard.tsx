@@ -39,6 +39,7 @@ import { BehaviorTab } from "@/components/BehaviorTab";
 import { ClickHeatmap } from "@/components/ClickHeatmap";
 import { FunnelBuilder } from "@/components/FunnelBuilder";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
+import { CoreAutocomplete } from "@/components/core/CoreAutocomplete";
 import { useAppDispatch } from "@/store/hooks";
 import {
   analyticsApi,
@@ -269,29 +270,30 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {apps.length > 0 && (
-              <select
-                aria-label="Select application"
-                value={selectedAppId}
-                onChange={(e) => setSelectedAppId(e.target.value)}
-                className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-sm font-medium text-zinc-100 outline-none focus:border-indigo-500"
-              >
-                {apps.map((app) => (
-                  <option key={app.id} value={app.id}>
-                    {app.name} ({app.slug})
-                  </option>
-                ))}
-              </select>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setShowNewAppModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-indigo-500"
-            >
-              <Plus className="h-4 w-4" />
-              New App
-            </button>
+            <div className="w-64">
+              <CoreAutocomplete
+                value={apps.find((a) => a.id === selectedAppId) || null}
+                onChange={(_, newValue) => {
+                  if (newValue) {
+                    setSelectedAppId(newValue.id);
+                  }
+                }}
+                options={apps}
+                getOptionLabel={(option) =>
+                  typeof option === "string"
+                    ? option
+                    : `${option.name} (${option.slug})`
+                }
+                disableClearable={apps.length > 0}
+                noOptionsText="No apps yet"
+                placeholder={apps.length > 0 ? "Select app" : "Select or add app"}
+                dropdownAction={{
+                  label: "Add New App",
+                  onClick: () => setShowNewAppModal(true),
+                }}
+                sx={{ fontSize: "0.875rem", fontWeight: 500 }}
+              />
+            </div>
 
             <div className="flex rounded-lg border border-zinc-800 bg-zinc-900 p-0.5">
               {(["24h", "7d", "30d", "90d"] as TimeRange[]).map((r) => (

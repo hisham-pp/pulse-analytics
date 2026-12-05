@@ -5,7 +5,6 @@ import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import {
   Activity,
   LogOut,
-  Plus,
   RefreshCw,
   Trash2,
   X,
@@ -261,36 +260,30 @@ export function DashboardLayoutClient({
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              {apps.length > 0 && (
-                <div className="w-64">
-                  <CoreAutocomplete
-                    value={apps.find((a) => a.id === selectedAppId) || null}
-                    onChange={(_, newValue) => {
-                      if (newValue) {
-                        handleAppChange(newValue.id);
-                      }
-                    }}
-                    options={apps}
-                    getOptionLabel={(option) =>
-                      typeof option === "string"
-                        ? option
-                        : `${option.name} (${option.slug})`
+              <div className="w-64">
+                <CoreAutocomplete
+                  value={apps.find((a) => a.id === selectedAppId) || null}
+                  onChange={(_, newValue) => {
+                    if (newValue) {
+                      handleAppChange(newValue.id);
                     }
-                    disableClearable
-                    placeholder="Select app"
-                    sx={{ fontSize: "0.875rem", fontWeight: 500 }}
-                  />
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setShowNewAppModal(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-indigo-500"
-              >
-                <Plus className="h-4 w-4" />
-                New App
-              </button>
+                  }}
+                  options={apps}
+                  getOptionLabel={(option) =>
+                    typeof option === "string"
+                      ? option
+                      : `${option.name} (${option.slug})`
+                  }
+                  disableClearable={apps.length > 0}
+                  noOptionsText="No apps yet"
+                  placeholder={apps.length > 0 ? "Select app" : "Select or add app"}
+                  dropdownAction={{
+                    label: "Add New App",
+                    onClick: () => setShowNewAppModal(true),
+                  }}
+                  sx={{ fontSize: "0.875rem", fontWeight: 500 }}
+                />
+              </div>
 
               <div className="flex rounded-lg border border-zinc-800 bg-zinc-900 p-0.5">
                 {(["24h", "7d", "30d", "90d"] as TimeRange[]).map((r) => (
