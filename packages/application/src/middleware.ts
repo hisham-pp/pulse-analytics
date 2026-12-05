@@ -51,7 +51,14 @@ export async function middleware(request: NextRequest) {
 
   if (user && isAuthPage) {
     const url = request.nextUrl.clone();
-    url.pathname = "/";
+    url.pathname = "/overview";
+    return NextResponse.redirect(url);
+  }
+
+  // Redirect dashboard root to /overview
+  if (user && pathname === "/") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/overview";
     return NextResponse.redirect(url);
   }
 
