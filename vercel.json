@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "buildCommand": "pnpm --filter=pulse-analytics run build",
-  "installCommand": "pnpm install --frozen-lockfile",
-  "devCommand": "cd packages/application && pnpm dev"
+  "root": "packages/application",
+  "buildCommand": "pnpm run build",
+  "installCommand": "pnpm install --frozen-lockfile"
 }
