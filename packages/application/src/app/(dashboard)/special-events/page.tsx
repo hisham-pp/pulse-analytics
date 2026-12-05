@@ -256,8 +256,8 @@ export default function SpecialEventsPage() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
-                <XAxis dataKey="bucket" stroke="#71717a" fontSize={11} />
-                <YAxis stroke="#71717a" fontSize={11} allowDecimals={false} />
+                <XAxis dataKey="bucket" stroke="#71717a" fontSize={11} minTickGap={16} />
+                <YAxis stroke="#71717a" fontSize={11} allowDecimals={false} domain={[0, "auto"]} />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: "#18181b",
@@ -273,6 +273,7 @@ export default function SpecialEventsPage() {
                   stroke="#a855f7"
                   fill="url(#customGrad)"
                   strokeWidth={2}
+                  baseValue={0}
                 />
               </AreaChart>
             </ResponsiveContainer>

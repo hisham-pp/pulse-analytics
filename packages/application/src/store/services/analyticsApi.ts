@@ -26,6 +26,7 @@ export interface AnalyticsSummaryParams {
   propKey?: string | null;
   propValue?: string | null;
   search?: string | null;
+  tz?: string | null;
 }
 
 export interface AnalyticsEventsParams extends AnalyticsSummaryParams {
@@ -155,6 +156,15 @@ function buildAnalyticsSearchParams(params: AnalyticsSummaryParams): URLSearchPa
     if (value) {
       searchParams.set(key, value);
     }
+  }
+
+  const resolvedTz =
+    params.tz ??
+    (typeof Intl !== "undefined"
+      ? Intl.DateTimeFormat().resolvedOptions().timeZone
+      : null);
+  if (resolvedTz) {
+    searchParams.set("tz", resolvedTz);
   }
 
   return searchParams;

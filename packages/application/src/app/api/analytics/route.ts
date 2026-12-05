@@ -29,6 +29,7 @@ export async function GET(request: NextRequest) {
   }
 
   const filters = parseFiltersFromParams(request.nextUrl.searchParams);
+  const timeZone = request.nextUrl.searchParams.get("tz") || undefined;
   const rangeMs = RANGE_MS[filters.range] ?? RANGE_MS["7d"];
   const since = new Date(Date.now() - rangeMs).toISOString();
 
@@ -120,6 +121,7 @@ export async function GET(request: NextRequest) {
       ? (transitionsRes.data as PathTransitionEdge[])
       : [],
     goalEventKeys,
+    timeZone,
   });
 
   return NextResponse.json(summary);

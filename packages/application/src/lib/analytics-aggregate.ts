@@ -337,6 +337,33 @@ export function filterAnalyticsEvents(
   return { sessionMap, filteredEvents, activeSessions };
 }
 
+export function resolveTimeZone(raw?: string | null): string {
+  if (!raw || !raw.trim()) return "UTC";
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: raw.trim() });
+    return raw.trim();
+  } catch {
+    return "UTC";
+  }
+}
+
+function extractDateParts(
+  formatter: Intl.DateTimeFormat,
+  date: Date,
+): { year: string; month: string; day: string; hour: string } {
+  let year = "1970";
+  let month = "01";
+  let day = "01";
+  let hour = "00";
+  for (const part of formatter.formatToParts(date)) {
+    if (part.type === "year") year = part.value;
+    else if (part.type === "month") month = part.value;
+    else if (part.type === "day") day = part.value;
+    else if (part.type === "hour") hour = part.value === "24" ? "00" : part.value;
+  }
+  return { year, month, day, hour };
+}
+
 export function buildDashboardSummary({
   allEvents,
   allSessions,
@@ -345,6 +372,7 @@ export function buildDashboardSummary({
   cohorts,
   pathTransitions,
   goalEventKeys = [],
+  timeZone,
 }: {
   allEvents: AnalyticsEventRow[];
   allSessions: AnalyticsSessionRow[];
@@ -353,6 +381,7 @@ export function buildDashboardSummary({
   cohorts: CohortRow[];
   pathTransitions: PathTransitionEdge[];
   goalEventKeys?: string[];
+  timeZone?: string;
 }): DashboardSummary {
   const facets = extractFacets(allEvents);
   const { sessionMap, filteredEvents, activeSessions } = filterAnalyticsEvents(
@@ -544,6 +573,7 @@ export function buildDashboardSummary({
   const tsMap = new Map<
     string,
     {
+      label: string;
       pageviews: number;
       visitors: Set<string>;
       clicks: number;
@@ -553,6 +583,73 @@ export function buildDashboardSummary({
   >();
 
   const hourly = filters.range === "24h";
+  const resolvedTz = resolveTimeZone(timeZone);
+  const partsFormatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: resolvedTz,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    hourCycle: "h23",
+  });
+  const dayLabelFormatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: resolvedTz,
+    month: "short",
+    day: "numeric",
+  });
+
+  const getBucketInfo = (date: Date): { key: string; label: string } => {
+    const { year, month, day, hour } = extractDateParts(partsFormatter, date);
+    if (hourly) {
+      return {
+        key: `${year}-${month}-${day}T${hour}`,
+        label: `${hour}:00`,
+      };
+    }
+    return {
+      key: `${year}-${month}-${day}`,
+      label: dayLabelFormatter.format(date),
+    };
+  };
+
+  // Pre-seed continuous zero-filled buckets across the full selected range
+  const nowMs = Date.now();
+  const bucketOrder: string[] = [];
+  if (hourly) {
+    for (let i = 23; i >= 0; i -= 1) {
+      const slot = new Date(nowMs - i * 60 * 60 * 1000);
+      const { key, label } = getBucketInfo(slot);
+      if (!tsMap.has(key)) {
+        bucketOrder.push(key);
+        tsMap.set(key, {
+          label,
+          pageviews: 0,
+          visitors: new Set(),
+          clicks: 0,
+          errors: 0,
+          customEvents: 0,
+        });
+      }
+    }
+  } else {
+    const rangeDays =
+      filters.range === "7d" ? 7 : filters.range === "30d" ? 30 : 90;
+    for (let i = rangeDays; i >= 0; i -= 1) {
+      const slot = new Date(nowMs - i * 24 * 60 * 60 * 1000);
+      const { key, label } = getBucketInfo(slot);
+      if (!tsMap.has(key)) {
+        bucketOrder.push(key);
+        tsMap.set(key, {
+          label,
+          pageviews: 0,
+          visitors: new Set(),
+          clicks: 0,
+          errors: 0,
+          customEvents: 0,
+        });
+      }
+    }
+  }
 
   const ensureScrollEntry = (path: string) => {
     let entry = scrollPageMap.get(path);
@@ -572,46 +669,23 @@ export function buildDashboardSummary({
     return entry;
   };
 
-  const formatBucket = (timestamp: string): string => {
-    if (hourly) {
-      // For 24h view, format as "HH:MM" (hourly buckets)
-      const date = new Date(timestamp);
-      const hours = date.getHours().toString().padStart(2, '0');
-      return `${hours}:00`;
-    } else {
-      // For longer ranges, format as "MMM DD" (daily buckets)
-      const date = new Date(timestamp);
-      return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-    }
-  };
-
-  const getBucketKey = (timestamp: string): string => {
-    if (hourly) {
-      // Bucket by hour: "YYYY-MM-DDTHH"
-      return timestamp.slice(0, 13);
-    } else {
-      // Bucket by day: "YYYY-MM-DD"
-      return timestamp.slice(0, 10);
-    }
-  };
+  const firstBucketKey = bucketOrder[0];
+  const lastBucketKey = bucketOrder[bucketOrder.length - 1];
 
   for (const ev of filteredEvents) {
     visitors.add(ev.visitor_id);
     sessions.add(ev.session_id);
     if (ev.user_id) identified.add(ev.user_id);
 
-    const bucket = getBucketKey(ev.created_at);
-    let tsEntry = tsMap.get(bucket);
-    if (!tsEntry) {
-      tsEntry = {
-        pageviews: 0,
-        visitors: new Set(),
-        clicks: 0,
-        errors: 0,
-        customEvents: 0,
-      };
-      tsMap.set(bucket, tsEntry);
+    const evDate = new Date(ev.created_at);
+    const { key: bucketKey } = getBucketInfo(evDate);
+    let tsEntry = tsMap.get(bucketKey);
+    if (!tsEntry && firstBucketKey && lastBucketKey) {
+      const fallbackKey =
+        evDate.getTime() >= nowMs ? lastBucketKey : firstBucketKey;
+      tsEntry = tsMap.get(fallbackKey);
     }
+    if (!tsEntry) continue;
     tsEntry.visitors.add(ev.visitor_id);
 
     if (ev.event_type === "pageview") {
@@ -996,16 +1070,17 @@ export function buildDashboardSummary({
       ? Math.round(sessionIdleSum / activeSessions.length)
       : Math.max(0, avgDurationMs - avgActiveMs);
 
-  const timeseries: TimeSeriesPoint[] = Array.from(tsMap.entries())
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([bucketKey, val]) => ({
-      bucket: formatBucket(bucketKey + (hourly ? ':00:00' : 'T00:00:00')),
+  const timeseries: TimeSeriesPoint[] = bucketOrder.map((key) => {
+    const val = tsMap.get(key)!;
+    return {
+      bucket: val.label,
       pageviews: val.pageviews,
       visitors: val.visitors.size,
       clicks: val.clicks,
       errors: val.errors,
       customEvents: val.customEvents,
-    }));
+    };
+  });
 
   const heatmapPoints: HeatmapPoint[] = Array.from(heatmapBuckets.values())
     .map((hb) => {

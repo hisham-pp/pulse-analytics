@@ -185,8 +185,8 @@ export default function OverviewPage() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
-                <XAxis dataKey="bucket" stroke="#71717a" fontSize={11} />
-                <YAxis stroke="#71717a" fontSize={11} />
+                <XAxis dataKey="bucket" stroke="#71717a" fontSize={11} minTickGap={16} />
+                <YAxis stroke="#71717a" fontSize={11} allowDecimals={false} domain={[0, "auto"]} />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: "#18181b",
@@ -202,6 +202,7 @@ export default function OverviewPage() {
                   stroke="#6366f1"
                   fill="url(#pvGrad)"
                   strokeWidth={2}
+                  baseValue={0}
                 />
                 <Area
                   type="monotone"
@@ -210,6 +211,7 @@ export default function OverviewPage() {
                   stroke="#f59e0b"
                   fill="transparent"
                   strokeWidth={2}
+                  baseValue={0}
                 />
                 <Area
                   type="monotone"
@@ -218,6 +220,7 @@ export default function OverviewPage() {
                   stroke="#10b981"
                   fill="url(#clkGrad)"
                   strokeWidth={2}
+                  baseValue={0}
                 />
               </AreaChart>
             </ResponsiveContainer>
