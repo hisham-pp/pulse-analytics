@@ -1,7 +1,14 @@
 "use client";
 
-import { redirect } from "next/navigation";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
 export default function DashboardPage() {
-  redirect("/overview");
+  const router = useRouter();
+
+  useEffect(() => {
+    router.replace("/overview");
+  }, [router]);
+
+  return null;
 }
