@@ -1,13 +1,6 @@
 {
   "version": 2,
-  "builds": [
-    {
-      "src": "packages/application/package.json",
-      "use": "@vercel/next"
-    }
-  ],
-  "env": {
-    "NEXT_PUBLIC_SUPABASE_URL": "@next_public_supabase_url",
-    "NEXT_PUBLIC_SUPABASE_ANON_KEY": "@next_public_supabase_anon_key"
-  }
+  "buildCommand": "pnpm --filter=pulse-analytics run build",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "devCommand": "cd packages/application && pnpm dev"
 }
