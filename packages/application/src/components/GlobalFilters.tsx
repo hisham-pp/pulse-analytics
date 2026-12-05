@@ -2,6 +2,7 @@
 
 import { Filter, X, Download } from "lucide-react";
 import { useState, useEffect } from "react";
+import { CoreAutocomplete } from "./core/CoreAutocomplete";
 
 export interface FilterState {
   country: string | null;
@@ -140,120 +141,90 @@ export function GlobalFilters({
       </div>
 
       {showFilters && (
-        <div className="mt-4 grid gap-3 border-t border-zinc-800 pt-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-4 grid gap-4 border-t border-zinc-800 pt-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <label className="mb-1.5 block text-xs font-medium text-zinc-400">
               Country
             </label>
-            <select
-              value={filters.country ?? ""}
-              onChange={(e) =>
+            <CoreAutocomplete
+              value={filters.country}
+              onChange={(_, newValue) =>
                 onFiltersChange({
                   ...filters,
-                  country: e.target.value || null,
+                  country: newValue,
                 })
               }
-              className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-200 outline-none focus:border-indigo-500"
-            >
-              <option value="">All countries</option>
-              {options.countries.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+              options={options.countries}
+              placeholder="All countries"
+            />
           </div>
 
           <div>
             <label className="mb-1.5 block text-xs font-medium text-zinc-400">
               Browser
             </label>
-            <select
-              value={filters.browser ?? ""}
-              onChange={(e) =>
+            <CoreAutocomplete
+              value={filters.browser}
+              onChange={(_, newValue) =>
                 onFiltersChange({
                   ...filters,
-                  browser: e.target.value || null,
+                  browser: newValue,
                 })
               }
-              className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-200 outline-none focus:border-indigo-500"
-            >
-              <option value="">All browsers</option>
-              {options.browsers.map((b) => (
-                <option key={b} value={b}>
-                  {b}
-                </option>
-              ))}
-            </select>
+              options={options.browsers}
+              placeholder="All browsers"
+            />
           </div>
 
           <div>
             <label className="mb-1.5 block text-xs font-medium text-zinc-400">
               Device Type
             </label>
-            <select
-              value={filters.device ?? ""}
-              onChange={(e) =>
+            <CoreAutocomplete
+              value={filters.device}
+              onChange={(_, newValue) =>
                 onFiltersChange({
                   ...filters,
-                  device: e.target.value || null,
+                  device: newValue,
                 })
               }
-              className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-200 outline-none focus:border-indigo-500"
-            >
-              <option value="">All devices</option>
-              {options.devices.map((d) => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
-              ))}
-            </select>
+              options={options.devices}
+              placeholder="All devices"
+            />
           </div>
 
           <div>
             <label className="mb-1.5 block text-xs font-medium text-zinc-400">
               UTM Source
             </label>
-            <select
-              value={filters.utmSource ?? ""}
-              onChange={(e) =>
+            <CoreAutocomplete
+              value={filters.utmSource}
+              onChange={(_, newValue) =>
                 onFiltersChange({
                   ...filters,
-                  utmSource: e.target.value || null,
+                  utmSource: newValue,
                 })
               }
-              className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-200 outline-none focus:border-indigo-500"
-            >
-              <option value="">All sources</option>
-              {options.utmSources.map((u) => (
-                <option key={u} value={u}>
-                  {u}
-                </option>
-              ))}
-            </select>
+              options={options.utmSources}
+              placeholder="All sources"
+            />
           </div>
 
           <div>
             <label className="mb-1.5 block text-xs font-medium text-zinc-400">
               Page Path
             </label>
-            <select
-              value={filters.path ?? ""}
-              onChange={(e) =>
+            <CoreAutocomplete
+              value={filters.path}
+              onChange={(_, newValue) =>
                 onFiltersChange({
                   ...filters,
-                  path: e.target.value || null,
+                  path: newValue,
                 })
               }
-              className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-200 outline-none focus:border-indigo-500"
-            >
-              <option value="">All paths</option>
-              {options.paths.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </select>
+              options={options.paths}
+              placeholder="All paths"
+            />
           </div>
         </div>
       )}

@@ -165,6 +165,13 @@ export default function AnalyticsDashboard({ initialApps, userEmail }: Props) {
 
   useEffect(() => {
     void fetchSummary();
+    
+    // Auto-refresh every 10 seconds for live updates
+    const interval = setInterval(() => {
+      void fetchSummary();
+    }, 10000);
+    
+    return () => clearInterval(interval);
   }, [fetchSummary]);
 
   async function handleSignOut() {
@@ -216,8 +223,10 @@ export default function AnalyticsDashboard({ initialApps, userEmail }: Props) {
   }
 
   const sdkSnippet = selectedApp
-    ? `// 1. Install from GitHub:
-// pnpm add github:hisham-pp/pulse-analytics-sdk
+    ? `// 1. Install from npm:
+// npm install pulse-analytics-sdk
+// or: pnpm add pulse-analytics-sdk
+// or: yarn add pulse-analytics-sdk
 
 // 2. Add to your root layout.tsx (just like @vercel/analytics):
 import { Analytics } from "pulse-analytics-sdk";
@@ -319,6 +328,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
               />
             </button>
+            
+            {loading && (
+              <div className="flex items-center gap-1.5 text-xs text-zinc-500">
+                <div className="h-1.5 w-1.5 rounded-full bg-indigo-500 animate-pulse" />
+                <span>Updating...</span>
+              </div>
+            )}
 
             {selectedApp && (
               <button
@@ -759,7 +775,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                       Connect {selectedApp.name}
                     </h2>
                     <p className="mt-1 text-xs text-zinc-400">
-                      Install the SDK via GitHub and drop the{" "}
+                      Install the SDK from npm and drop the{" "}
                       <code className="text-indigo-300">&lt;Analytics /&gt;</code>{" "}
                       component into your app layout.
                     </p>

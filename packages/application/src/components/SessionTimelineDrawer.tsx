@@ -93,13 +93,52 @@ export function SessionTimelineDrawer({
       setLoading(true);
       try {
         const params = new URLSearchParams({ appId });
-        if (visitorId) params.append("visitorId", visitorId);
-        if (sessionId) params.append("sessionId", sessionId);
+        // Use the visitorId as identity, or fetch by sessionId if that's all we have
+        if (visitorId) {
+          params.append("identity", visitorId);
+        } else if (sessionId) {
+          // If only sessionId is provided, we need to fetch by session
+          params.append("sessionId", sessionId);
+        }
 
         const res = await fetch(`/api/analytics/journey?${params.toString()}`);
         if (res.ok) {
           const data = await res.json();
-          setEvents(data.events || []);
+          // Extract events from sessions
+          const allEvents: TimelineEvent[] = [];
+          if (data.sessions && Array.isArray(data.sessions)) {
+            for (const session of data.sessions) {
+              if (sessionId && session.session_id !== sessionId) continue;
+              
+              if (session.events && Array.isArray(session.events)) {
+                for (const ev of session.events) {
+                  allEvents.push({
+                    id: String(ev.id),
+                    eventType: ev.event_type,
+                    eventName: ev.event_name,
+                    path: ev.path,
+                    title: ev.title,
+                    createdAt: ev.created_at,
+                    durationMs: ev.duration_ms,
+                    activeMs: ev.active_ms,
+                    scrollDepth: ev.scroll_depth,
+                    clickText: ev.click_text,
+                    clickSelector: ev.click_selector,
+                    clickX: ev.click_x,
+                    clickY: ev.click_y,
+                    errorMessage: ev.error_message,
+                    errorStack: ev.error_stack,
+                    formId: ev.form_id,
+                    metricName: ev.metric_name,
+                    metricValue: ev.metric_value,
+                    metricRating: ev.metric_rating,
+                    props: ev.props,
+                  });
+                }
+              }
+            }
+          }
+          setEvents(allEvents);
         }
       } catch (error) {
         console.error("Failed to fetch timeline:", error);
@@ -109,6 +148,13 @@ export function SessionTimelineDrawer({
     }
 
     void fetchTimeline();
+    
+    // Auto-refresh every 5 seconds for live updates
+    const interval = setInterval(() => {
+      void fetchTimeline();
+    }, 5000);
+    
+    return () => clearInterval(interval);
   }, [visitorId, sessionId, appId]);
 
   if (!visitorId && !sessionId) return null;

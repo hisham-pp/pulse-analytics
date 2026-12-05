@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   Activity,
   BarChart3,
@@ -23,19 +25,20 @@ interface Props {
 }
 
 const tabs = [
-  { id: "overview" as const, label: "Overview", icon: BarChart3 },
-  { id: "behavior" as const, label: "Behavior & Flows", icon: TrendingUp },
-  { id: "clicks" as const, label: "Click Tracking", icon: MousePointerClick },
-  { id: "friction" as const, label: "Friction Signals", icon: AlertTriangle },
-  { id: "heatmap" as const, label: "Click Heatmap", icon: Flame },
-  { id: "funnel" as const, label: "Funnel Builder", icon: FilterIcon },
-  { id: "users" as const, label: "Users & Visitors", icon: Users },
-  { id: "events" as const, label: "Live Stream", icon: Activity },
-  { id: "setup" as const, label: "Install SDK", icon: Code2 },
+  { id: "overview" as const, label: "Overview", icon: BarChart3, href: "/overview" },
+  { id: "behavior" as const, label: "Behavior & Flows", icon: TrendingUp, href: "/behavior" },
+  { id: "clicks" as const, label: "Click Tracking", icon: MousePointerClick, href: "/clicks" },
+  { id: "friction" as const, label: "Friction Signals", icon: AlertTriangle, href: "/friction" },
+  { id: "heatmap" as const, label: "Click Heatmap", icon: Flame, href: "/heatmap" },
+  { id: "funnel" as const, label: "Funnel Builder", icon: FilterIcon, href: "/funnel" },
+  { id: "users" as const, label: "Users & Visitors", icon: Users, href: "/users" },
+  { id: "events" as const, label: "Live Stream", icon: Activity, href: "/events" },
+  { id: "setup" as const, label: "Install SDK", icon: Code2, href: "/setup" },
 ];
 
-export function DashboardSidebar({ activeTab, onTabChange }: Props) {
+export function DashboardSidebar({ activeTab: _activeTab, onTabChange: _onTabChange }: Props) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const pathname = usePathname();
 
   return (
     <>
@@ -79,15 +82,13 @@ export function DashboardSidebar({ activeTab, onTabChange }: Props) {
             <div className="space-y-1">
               {tabs.map((tab) => {
                 const Icon = tab.icon;
-                const isActive = activeTab === tab.id;
+                const isActive = pathname === tab.href;
 
                 return (
-                  <button
+                  <Link
                     key={tab.id}
-                    onClick={() => {
-                      onTabChange(tab.id);
-                      setMobileOpen(false);
-                    }}
+                    href={tab.href}
+                    onClick={() => setMobileOpen(false)}
                     className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
                       isActive
                         ? "bg-indigo-500/15 text-indigo-300 ring-1 ring-indigo-500/30"
@@ -96,7 +97,7 @@ export function DashboardSidebar({ activeTab, onTabChange }: Props) {
                   >
                     <Icon className="h-5 w-5 shrink-0" />
                     <span className="truncate">{tab.label}</span>
-                  </button>
+                  </Link>
                 );
               })}
             </div>
@@ -113,3 +114,4 @@ export function DashboardSidebar({ activeTab, onTabChange }: Props) {
     </>
   );
 }
+
