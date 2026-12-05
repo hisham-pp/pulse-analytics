@@ -844,6 +844,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </>
         )}
       </main>
+      </div>
+      {/* End Main Content with Sidebar Offset */}
 
       {/* New App Modal */}
       {showNewAppModal && (
