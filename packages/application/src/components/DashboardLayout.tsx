@@ -70,19 +70,23 @@ export function DashboardLayoutClient({
 
   const country = searchParams.get("country");
   const browser = searchParams.get("browser");
+  const os = searchParams.get("os");
   const device = searchParams.get("device");
   const utmSource = searchParams.get("utmSource");
   const pathFilter = searchParams.get("path");
+  const referrer = searchParams.get("referrer");
 
   const filters = useMemo<FilterState>(
     () => ({
       country,
       browser,
+      os,
       device,
       utmSource,
       path: pathFilter,
+      referrer,
     }),
-    [country, browser, device, utmSource, pathFilter],
+    [country, browser, os, device, utmSource, pathFilter, referrer],
   );
 
   const drawerVisitor = searchParams.get("visitor");
@@ -119,9 +123,11 @@ export function DashboardLayoutClient({
         params.set("appId", appId);
         params.delete("country");
         params.delete("browser");
+        params.delete("os");
         params.delete("device");
         params.delete("utmSource");
         params.delete("path");
+        params.delete("referrer");
       });
     },
     [replaceParams],
@@ -146,9 +152,11 @@ export function DashboardLayoutClient({
         const entries: Array<[keyof FilterState, string | null]> = [
           ["country", nextFilters.country],
           ["browser", nextFilters.browser],
+          ["os", nextFilters.os],
           ["device", nextFilters.device],
           ["utmSource", nextFilters.utmSource],
           ["path", nextFilters.path],
+          ["referrer", nextFilters.referrer],
         ];
         for (const [key, value] of entries) {
           if (value) {
@@ -349,9 +357,11 @@ export function DashboardLayoutClient({
                   format,
                   country: filters.country,
                   browser: filters.browser,
+                  os: filters.os,
                   device: filters.device,
                   utmSource: filters.utmSource,
                   path: filters.path,
+                  referrer: filters.referrer,
                 }).unwrap();
               }}
             />

@@ -32,6 +32,37 @@ export const RANGE_MS: Record<TimeRange, number> = {
   "90d": 90 * 24 * 60 * 60 * 1000,
 };
 
+export function normalizeReferrerHost(
+  referrer: string | null | undefined,
+  pageUrl?: string | null,
+): string {
+  if (!referrer || !referrer.trim()) {
+    return "Direct / None";
+  }
+
+  try {
+    const refHost = new URL(referrer).hostname
+      .replace(/^www\./i, "")
+      .toLowerCase();
+    let pageHost = "";
+    if (pageUrl) {
+      try {
+        pageHost = new URL(pageUrl).hostname
+          .replace(/^www\./i, "")
+          .toLowerCase();
+      } catch {
+        pageHost = "";
+      }
+    }
+    if (!refHost || (pageHost && refHost === pageHost)) {
+      return "Direct / None";
+    }
+    return refHost;
+  } catch {
+    return referrer.trim().replace(/^www\./i, "") || "Direct / None";
+  }
+}
+
 export function parseFiltersFromParams(
   params: URLSearchParams,
 ): AnalyticsFilters {
@@ -53,6 +84,7 @@ export function parseFiltersFromParams(
     os: params.get("os")?.trim() || "",
     device: params.get("device")?.trim() || "",
     path: params.get("path")?.trim() || "",
+    referrer: params.get("referrer")?.trim() || "",
     utmSource: params.get("utmSource")?.trim() || "",
     eventType: params.get("eventType")?.trim() || "",
     visitorType,
@@ -80,7 +112,7 @@ function addToBreakdown(
 
 function finalizeBreakdown(
   map: Map<string, { count: number; visitors: Set<string> }>,
-  limit = 15,
+  limit = 100,
 ): BreakdownItem[] {
   return Array.from(map.entries())
     .map(([label, val]) => ({
@@ -266,6 +298,12 @@ export function filterAnalyticsEvents(
       return false;
     }
     if (filters.path && ev.path !== filters.path) return false;
+    if (
+      filters.referrer &&
+      normalizeReferrerHost(ev.referrer, ev.url) !== filters.referrer
+    ) {
+      return false;
+    }
     if (filters.utmSource && (ev.utm_source || "") !== filters.utmSource) {
       return false;
     }
@@ -278,9 +316,10 @@ export function filterAnalyticsEvents(
     return true;
   });
 
-  // Restrict sessions to sessions that have at least one filtered event when path/eventType/prop/search is set
+  // Restrict sessions to sessions that have at least one filtered event when path/referrer/eventType/prop/search is set
   const hasEventLevelFilter = Boolean(
     filters.path ||
+      filters.referrer ||
       filters.eventType ||
       filters.propKey ||
       filters.search,
@@ -564,47 +603,12 @@ export function buildDashboardSummary({
       addToBreakdown(deviceMap, ev.device_type, ev.visitor_id, "desktop");
       ensureScrollEntry(ev.path).pageviews += 1;
 
-      if (ev.referrer) {
-        try {
-          const refHost = new URL(ev.referrer).hostname
-            .replace(/^www\./i, "")
-            .toLowerCase();
-          let pageHost = "";
-          if (ev.url) {
-            try {
-              pageHost = new URL(ev.url).hostname
-                .replace(/^www\./i, "")
-                .toLowerCase();
-            } catch {
-              pageHost = "";
-            }
-          }
-          if (!refHost || (pageHost && refHost === pageHost)) {
-            addToBreakdown(
-              referrerMap,
-              "Direct / None",
-              ev.visitor_id,
-              "Direct / None",
-            );
-          } else {
-            addToBreakdown(referrerMap, refHost, ev.visitor_id, "Direct / None");
-          }
-        } catch {
-          addToBreakdown(
-            referrerMap,
-            ev.referrer.replace(/^www\./i, ""),
-            ev.visitor_id,
-            "Direct / None",
-          );
-        }
-      } else {
-        addToBreakdown(
-          referrerMap,
-          "Direct / None",
-          ev.visitor_id,
-          "Direct / None",
-        );
-      }
+      addToBreakdown(
+        referrerMap,
+        normalizeReferrerHost(ev.referrer, ev.url),
+        ev.visitor_id,
+        "Direct / None",
+      );
     } else if (ev.event_type === "click") {
       totalClicks += 1;
       tsEntry.clicks += 1;
@@ -1148,7 +1152,7 @@ export function buildDashboardSummary({
           : 0,
     }))
     .sort((a, b) => b.sessions - a.sessions)
-    .slice(0, 25);
+    .slice(0, 100);
 
   const users: UserSummaryItem[] = Array.from(userMap.values())
     .map((u) => ({

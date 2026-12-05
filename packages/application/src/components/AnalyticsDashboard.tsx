@@ -94,12 +94,21 @@ export default function AnalyticsDashboard({ initialApps, userEmail }: Props) {
   const [filters, setFilters] = useState<FilterState>({
     country: null,
     browser: null,
+    os: null,
     device: null,
     utmSource: null,
     path: null,
+    referrer: null,
   });
   const [drawerVisitor, setDrawerVisitor] = useState<string | null>(null);
   const [drawerSession, setDrawerSession] = useState<string | null>(null);
+
+  const toggleFilter = (key: keyof FilterState, value: string) => {
+    setFilters((prev) => ({
+      ...prev,
+      [key]: prev[key] === value ? null : value,
+    }));
+  };
 
   const [createApp, { isLoading: creatingApp }] = useCreateAppMutation();
   const [deleteApp] = useDeleteAppMutation();
@@ -123,9 +132,11 @@ export default function AnalyticsDashboard({ initialApps, userEmail }: Props) {
       range,
       country: filters.country,
       browser: filters.browser,
+      os: filters.os,
       device: filters.device,
       utmSource: filters.utmSource,
       path: filters.path,
+      referrer: filters.referrer,
     },
     {
       skip: !selectedAppId,
@@ -324,9 +335,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 format,
                 country: filters.country,
                 browser: filters.browser,
+                os: filters.os,
                 device: filters.device,
                 utmSource: filters.utmSource,
                 path: filters.path,
+                referrer: filters.referrer,
               }).unwrap();
             }}
           />
@@ -474,30 +487,45 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 </section>
 
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                  <BreakdownCard title="Top Pages" items={summary?.topPages ?? []} />
+                  <BreakdownCard
+                    title="Top Pages"
+                    items={summary?.topPages ?? []}
+                    filters={filters}
+                    onToggleFilter={toggleFilter}
+                  />
                   <BreakdownCard
                     title="Countries"
                     items={summary?.countries ?? []}
                     kind="country"
+                    filters={filters}
+                    onToggleFilter={toggleFilter}
                   />
                   <BreakdownCard
                     title="Browsers"
                     items={summary?.browsers ?? []}
                     kind="browser"
+                    filters={filters}
+                    onToggleFilter={toggleFilter}
                   />
                   <BreakdownCard
                     title="Operating Systems"
                     items={summary?.operatingSystems ?? []}
                     kind="os"
+                    filters={filters}
+                    onToggleFilter={toggleFilter}
                   />
                   <BreakdownCard
                     title="Devices"
                     items={summary?.devices ?? []}
                     kind="device"
+                    filters={filters}
+                    onToggleFilter={toggleFilter}
                   />
                   <ReferrersCard
                     referrers={summary?.referrers ?? []}
                     utmAttribution={summary?.utmAttribution ?? []}
+                    filters={filters}
+                    onToggleFilter={toggleFilter}
                   />
                 </div>
               </div>

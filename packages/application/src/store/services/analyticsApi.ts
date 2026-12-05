@@ -17,6 +17,7 @@ export interface AnalyticsSummaryParams {
   device?: string | null;
   utmSource?: string | null;
   path?: string | null;
+  referrer?: string | null;
   eventType?: string | null;
   visitorType?: string | null;
   propKey?: string | null;
@@ -32,9 +33,11 @@ export interface AnalyticsFiltersParams {
 export interface FilterOptions {
   countries: string[];
   browsers: string[];
+  operatingSystems: string[];
   devices: string[];
   utmSources: string[];
   paths: string[];
+  referrers: string[];
 }
 
 export interface JourneyTimelineParams {
@@ -92,6 +95,7 @@ function buildAnalyticsSearchParams(params: AnalyticsSummaryParams): URLSearchPa
     ["device", params.device],
     ["utmSource", params.utmSource],
     ["path", params.path],
+    ["referrer", params.referrer],
     ["eventType", params.eventType],
     ["visitorType", params.visitorType],
     ["propKey", params.propKey],

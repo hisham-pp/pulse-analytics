@@ -12,9 +12,11 @@ import {
 export interface FilterState {
   country: string | null;
   browser: string | null;
+  os: string | null;
   device: string | null;
   utmSource: string | null;
   path: string | null;
+  referrer: string | null;
 }
 
 interface Props {
@@ -28,10 +30,22 @@ interface Props {
 const EMPTY_OPTIONS: FilterOptions = {
   countries: [],
   browsers: [],
+  operatingSystems: [],
   devices: [],
   utmSources: [],
   paths: [],
+  referrers: [],
 };
+
+const FILTER_LABELS: Array<{ key: keyof FilterState; label: string }> = [
+  { key: "path", label: "Page" },
+  { key: "country", label: "Country" },
+  { key: "browser", label: "Browser" },
+  { key: "os", label: "OS" },
+  { key: "device", label: "Device" },
+  { key: "referrer", label: "Referrer" },
+  { key: "utmSource", label: "UTM" },
+];
 
 export function GlobalFilters({
   appId,
@@ -48,15 +62,21 @@ export function GlobalFilters({
     { skip: !appId },
   );
 
-  const activeFilterCount = Object.values(filters).filter(Boolean).length;
+  const activeEntries = FILTER_LABELS.flatMap(({ key, label }) => {
+    const value = filters[key];
+    return value ? [{ key, label, value }] : [];
+  });
+  const activeFilterCount = activeEntries.length;
 
   function clearFilters() {
     onFiltersChange({
       country: null,
       browser: null,
+      os: null,
       device: null,
       utmSource: null,
       path: null,
+      referrer: null,
     });
   }
 
@@ -72,7 +92,7 @@ export function GlobalFilters({
   return (
     <div className="mb-6 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setShowFilters(!showFilters)}
@@ -90,6 +110,25 @@ export function GlobalFilters({
               </span>
             )}
           </button>
+
+          {activeEntries.map(({ key, label, value }) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() =>
+                onFiltersChange({
+                  ...filters,
+                  [key]: null,
+                })
+              }
+              title={`Remove ${label} filter`}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1.5 text-xs font-medium text-indigo-200 transition hover:bg-indigo-500/20"
+            >
+              <span className="text-indigo-400">{label}:</span>
+              <span className="max-w-36 truncate">{value}</span>
+              <X className="h-3 w-3 shrink-0 text-indigo-300" />
+            </button>
+          ))}
 
           {activeFilterCount > 0 && (
             <button
@@ -126,7 +165,7 @@ export function GlobalFilters({
       </div>
 
       {showFilters && (
-        <div className="mt-4 grid gap-4 border-t border-zinc-800 pt-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-4 grid gap-4 border-t border-zinc-800 pt-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <label className="mb-1.5 block text-xs font-medium text-zinc-400">
               Country
@@ -163,6 +202,23 @@ export function GlobalFilters({
 
           <div>
             <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+              Operating System
+            </label>
+            <CoreAutocomplete
+              value={filters.os}
+              onChange={(_, newValue) =>
+                onFiltersChange({
+                  ...filters,
+                  os: newValue,
+                })
+              }
+              options={options.operatingSystems}
+              placeholder="All operating systems"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-400">
               Device Type
             </label>
             <CoreAutocomplete
@@ -180,23 +236,6 @@ export function GlobalFilters({
 
           <div>
             <label className="mb-1.5 block text-xs font-medium text-zinc-400">
-              UTM Source
-            </label>
-            <CoreAutocomplete
-              value={filters.utmSource}
-              onChange={(_, newValue) =>
-                onFiltersChange({
-                  ...filters,
-                  utmSource: newValue,
-                })
-              }
-              options={options.utmSources}
-              placeholder="All sources"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-400">
               Page Path
             </label>
             <CoreAutocomplete
@@ -209,6 +248,40 @@ export function GlobalFilters({
               }
               options={options.paths}
               placeholder="All paths"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+              Referrer
+            </label>
+            <CoreAutocomplete
+              value={filters.referrer}
+              onChange={(_, newValue) =>
+                onFiltersChange({
+                  ...filters,
+                  referrer: newValue,
+                })
+              }
+              options={options.referrers}
+              placeholder="All referrers"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+              UTM Source
+            </label>
+            <CoreAutocomplete
+              value={filters.utmSource}
+              onChange={(_, newValue) =>
+                onFiltersChange({
+                  ...filters,
+                  utmSource: newValue,
+                })
+              }
+              options={options.utmSources}
+              placeholder="All sources"
             />
           </div>
         </div>

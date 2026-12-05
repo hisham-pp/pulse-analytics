@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
-import { useSearchParams } from "next/navigation";
+import { useCallback, useMemo } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { FilterState } from "@/components/GlobalFilters";
 import type { TimeRange } from "@/lib/types";
 import { useGetAnalyticsSummaryQuery } from "@/store/services/analyticsApi";
@@ -11,6 +11,8 @@ export type { TimeRange };
 const VALID_RANGES: ReadonlySet<string> = new Set(["24h", "7d", "30d", "90d"]);
 
 export function useDashboardContext() {
+  const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
 
   const selectedAppId = searchParams.get("appId") || "";
@@ -21,30 +23,54 @@ export function useDashboardContext() {
 
   const country = searchParams.get("country");
   const browser = searchParams.get("browser");
+  const os = searchParams.get("os");
   const device = searchParams.get("device");
   const utmSource = searchParams.get("utmSource");
   const path = searchParams.get("path");
+  const referrer = searchParams.get("referrer");
 
   const filters = useMemo<FilterState>(
     () => ({
       country,
       browser,
+      os,
       device,
       utmSource,
       path,
+      referrer,
     }),
-    [country, browser, device, utmSource, path],
+    [country, browser, os, device, utmSource, path, referrer],
+  );
+
+  const toggleFilter = useCallback(
+    (key: keyof FilterState, value: string) => {
+      const current = searchParams.toString();
+      const params = new URLSearchParams(current);
+      if (params.get(key) === value) {
+        params.delete(key);
+      } else {
+        params.set(key, value);
+      }
+      const next = params.toString();
+      if (next !== current) {
+        router.replace(next ? `${pathname}?${next}` : pathname, {
+          scroll: false,
+        });
+      }
+    },
+    [pathname, router, searchParams],
   );
 
   return {
     selectedAppId,
     range,
     filters,
+    toggleFilter,
   };
 }
 
 export function useDashboardSummary(pollingInterval = 10000) {
-  const { selectedAppId, range, filters } = useDashboardContext();
+  const { selectedAppId, range, filters, toggleFilter } = useDashboardContext();
 
   const query = useGetAnalyticsSummaryQuery(
     {
@@ -52,9 +78,11 @@ export function useDashboardSummary(pollingInterval = 10000) {
       range,
       country: filters.country,
       browser: filters.browser,
+      os: filters.os,
       device: filters.device,
       utmSource: filters.utmSource,
       path: filters.path,
+      referrer: filters.referrer,
     },
     {
       skip: !selectedAppId,
@@ -67,6 +95,7 @@ export function useDashboardSummary(pollingInterval = 10000) {
     selectedAppId,
     range,
     filters,
+    toggleFilter,
     ...query,
   };
 }

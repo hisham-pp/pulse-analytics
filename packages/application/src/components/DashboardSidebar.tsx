@@ -29,9 +29,11 @@ const PRESERVED_PARAMS = [
   "range",
   "country",
   "browser",
+  "os",
   "device",
   "utmSource",
   "path",
+  "referrer",
 ] as const;
 
 const tabs = [

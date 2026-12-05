@@ -33,6 +33,8 @@ export default function OverviewPage() {
   const {
     selectedAppId,
     range,
+    filters,
+    toggleFilter,
     data: summary,
     isLoading: loading,
   } = useDashboardSummary(10000);
@@ -173,30 +175,45 @@ export default function OverviewPage() {
 
       {/* Breakdown Cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <BreakdownCard title="Top Pages" items={summary?.topPages ?? []} />
+        <BreakdownCard
+          title="Top Pages"
+          items={summary?.topPages ?? []}
+          filters={filters}
+          onToggleFilter={toggleFilter}
+        />
         <BreakdownCard
           title="Countries"
           items={summary?.countries ?? []}
           kind="country"
+          filters={filters}
+          onToggleFilter={toggleFilter}
         />
         <BreakdownCard
           title="Browsers"
           items={summary?.browsers ?? []}
           kind="browser"
+          filters={filters}
+          onToggleFilter={toggleFilter}
         />
         <BreakdownCard
           title="Operating Systems"
           items={summary?.operatingSystems ?? []}
           kind="os"
+          filters={filters}
+          onToggleFilter={toggleFilter}
         />
         <BreakdownCard
           title="Devices"
           items={summary?.devices ?? []}
           kind="device"
+          filters={filters}
+          onToggleFilter={toggleFilter}
         />
         <ReferrersCard
           referrers={summary?.referrers ?? []}
           utmAttribution={summary?.utmAttribution ?? []}
+          filters={filters}
+          onToggleFilter={toggleFilter}
         />
       </div>
     </div>

@@ -34,3 +34,19 @@ body {
     animation: none;
   }
 }
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgb(0 0 0 / 0.72);
+  backdrop-filter: blur(4px);
+}
+
+dialog.breakdown-modal[open] {
+  display: flex;
+  flex-direction: column;
+}

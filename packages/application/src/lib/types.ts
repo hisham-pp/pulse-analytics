@@ -23,6 +23,7 @@ export interface AnalyticsFilters {
   os: string;
   device: string;
   path: string;
+  referrer: string;
   utmSource: string;
   eventType: string;
   visitorType: VisitorKindFilter;
@@ -38,6 +39,7 @@ export const DEFAULT_FILTERS: AnalyticsFilters = {
   os: "",
   device: "",
   path: "",
+  referrer: "",
   utmSource: "",
   eventType: "",
   visitorType: "all",
