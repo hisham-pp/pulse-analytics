@@ -1,6 +1,9 @@
 {
   "version": 2,
-  "root": "packages/application",
-  "buildCommand": "pnpm run build",
-  "installCommand": "pnpm install --frozen-lockfile"
+  "builds": [
+    {
+      "src": "packages/application/package.json",
+      "use": "@vercel/next"
+    }
+  ]
 }
