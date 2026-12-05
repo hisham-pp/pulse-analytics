@@ -1,7 +1,7 @@
 {
-  "name": "pulse-analytics-sdk",
+  "name": "@hisham-pp/pulse-analytics-sdk",
   "version": "0.2.0",
-  "description": "Lightweight React & Next.js behavioral telemetry component for Pulse Analytics (pageviews, active engagement, scroll depth, friction signals, outbound/forms, errors, Web Vitals, sessions, users).",
+  "description": "Lightweight React & Next.js behavioral telemetry component for Pulse Analytics",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
@@ -13,13 +13,30 @@
     }
   },
   "files": [
-    "dist",
-    "src"
+    "dist"
   ],
   "scripts": {
     "build": "tsup src/index.ts --format cjs,esm --dts --clean --external react",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "pnpm build"
   },
+  "keywords": [
+    "analytics",
+    "telemetry",
+    "tracking",
+    "react",
+    "nextjs",
+    "web-vitals"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hisham-pp/pulse-analytics.git",
+    "directory": "packages/sdk"
+  },
+  "bugs": "https://github.com/hisham-pp/pulse-analytics/issues",
+  "homepage": "https://github.com/hisham-pp/pulse-analytics#readme",
+  "author": "Mohammed Hisham",
+  "license": "MIT",
   "peerDependencies": {
     "react": ">=18.0.0"
   },
@@ -29,6 +46,5 @@
     "tsup": "^8.5.0",
     "typescript": "^5.8.3",
     "web-vitals": "^6.2.3"
-  },
-  "license": "MIT"
+  }
 }

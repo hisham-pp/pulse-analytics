@@ -6,8 +6,29 @@ Self-hosted, multi-application web & click analytics dashboard built with **Next
 
 This project is organized as a monorepo with two packages:
 
+- **`packages/sdk/`** - The client-side SDK (`@hisham-pp/pulse-analytics-sdk`) published to npm
 - **`packages/application/`** - The Next.js dashboard application for viewing analytics
-- **`packages/sdk/`** - The client-side SDK for tracking events in your applications
+
+## Using the SDK
+
+Install from npm:
+
+```bash
+pnpm add @hisham-pp/pulse-analytics-sdk
+# or
+npm install @hisham-pp/pulse-analytics-sdk
+```
+
+Add to your Next.js app:
+
+```tsx
+import { Analytics } from "@hisham-pp/pulse-analytics-sdk";
+
+<Analytics
+  appId="your-app-id"
+  endpoint="https://your-analytics-deployment.vercel.app/api/collect"
+/>
+```
 
 ## Features
 

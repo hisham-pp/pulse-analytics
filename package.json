@@ -7,10 +7,11 @@
   ],
   "scripts": {
     "dev:app": "pnpm --filter pulse-analytics dev",
-    "dev:sdk": "pnpm --filter pulse-analytics-sdk dev",
+    "dev:sdk": "pnpm --filter @hisham-pp/pulse-analytics-sdk dev",
     "build:app": "pnpm --filter pulse-analytics build",
-    "build:sdk": "pnpm --filter pulse-analytics-sdk build",
+    "build:sdk": "pnpm --filter @hisham-pp/pulse-analytics-sdk build",
     "build": "pnpm build:sdk && pnpm build:app",
+    "publish:sdk": "pnpm --filter @hisham-pp/pulse-analytics-sdk publish --access public",
     "lint": "pnpm --filter pulse-analytics lint",
     "typecheck": "pnpm --filter pulse-analytics typecheck"
   },
