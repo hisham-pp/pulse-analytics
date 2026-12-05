@@ -18,6 +18,10 @@ import {
   Trash2,
   Users,
   X,
+  TrendingUp,
+  AlertTriangle,
+  Flame,
+  Filter as FilterIcon,
 } from "lucide-react";
 import {
   Area,
@@ -34,13 +38,20 @@ import type {
   BreakdownItem,
   DashboardSummary,
 } from "@/lib/types";
+import { GlobalFilters, FilterState } from "@/components/GlobalFilters";
+import { SessionTimelineDrawer } from "@/components/SessionTimelineDrawer";
+import { FrictionTable } from "@/components/FrictionTable";
+import { BehaviorTab } from "@/components/BehaviorTab";
+import { ClickHeatmap } from "@/components/ClickHeatmap";
+import { FunnelBuilder } from "@/components/FunnelBuilder";
+import { DashboardSidebar } from "@/components/DashboardSidebar";
 
 interface Props {
   initialApps: AnalyticsApp[];
   userEmail: string;
 }
 
-type TabId = "overview" | "clicks" | "users" | "events" | "setup";
+type TabId = "overview" | "clicks" | "users" | "events" | "behavior" | "friction" | "heatmap" | "funnel" | "setup";
 type TimeRange = "24h" | "7d" | "30d" | "90d";
 
 function formatDuration(ms: number): string {
@@ -118,6 +129,18 @@ export default function AnalyticsDashboard({ initialApps, userEmail }: Props) {
   const [appError, setAppError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [origin, setOrigin] = useState("https://your-analytics-domain.vercel.app");
+  
+  // Filter and Drawer state
+  const [filters, setFilters] = useState<FilterState>({
+    dateRange: { from: "", to: "" },
+    country: "",
+    browser: "",
+    os: "",
+    device: "",
+    path: "",
+  });
+  const [drawerVisitor, setDrawerVisitor] = useState<string | null>(null);
+  const [drawerSession, setDrawerSession] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -229,8 +252,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
-      {/* Top Navigation */}
-      <header className="sticky top-0 z-20 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur">
+      {/* Sidebar Navigation */}
+      <DashboardSidebar activeTab={activeTab} onTabChange={setActiveTab} />
+
+      {/* Main Content with Sidebar Offset */}
+      <div className="lg:pl-64">
+        {/* Top Navigation */}
+        <header className="sticky top-0 z-20 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-400 ring-1 ring-indigo-500/30">
@@ -298,6 +326,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               />
             </button>
 
+            {selectedApp && (
+              <button
+                type="button"
+                onClick={() => void handleDeleteApp(selectedApp.id)}
+                className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-400 transition hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/30"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Delete
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => void handleSignOut()}
@@ -311,6 +350,29 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </header>
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+        {/* Global Filters (shown when app is selected) */}
+        {apps.length > 0 && selectedApp && (
+          <GlobalFilters
+            filters={filters}
+            onFiltersChange={setFilters}
+            onExport={async () => {
+              const params = new URLSearchParams({
+                appId: selectedAppId,
+                range,
+                ...Object.fromEntries(
+                  Object.entries(filters).filter(([_, v]) => {
+                    if (typeof v === "object" && v !== null) {
+                      return v.from || v.to;
+                    }
+                    return v;
+                  })
+                ),
+              });
+              window.open(`/api/analytics/export?${params.toString()}`, "_blank");
+            }}
+          />
+        )}
+
         {apps.length === 0 ? (
           <div className="mx-auto mt-12 max-w-lg rounded-2xl border border-zinc-800 bg-zinc-900/60 p-8 text-center">
             <BarChart3 className="mx-auto mb-3 h-10 w-10 text-indigo-400" />
@@ -332,53 +394,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         ) : (
           <>
-            {/* Navigation Tabs */}
-            <nav
-              aria-label="Analytics sections"
-              className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-3"
-            >
-              <div className="flex flex-wrap gap-1.5">
-                {(
-                  [
-                    { id: "overview", label: "Overview", icon: BarChart3 },
-                    { id: "clicks", label: "Click Tracking", icon: MousePointerClick },
-                    { id: "users", label: "Users & Visitors", icon: Users },
-                    { id: "events", label: "Live Stream", icon: Activity },
-                    { id: "setup", label: "Install SDK", icon: Code2 },
-                  ] as const
-                ).map((tab) => {
-                  const Icon = tab.icon;
-                  const active = activeTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setActiveTab(tab.id)}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-                        active
-                          ? "bg-indigo-600/20 text-indigo-300 ring-1 ring-indigo-500/40"
-                          : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"
-                      }`}
-                    >
-                      <Icon className="h-4 w-4" />
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {selectedApp && (
-                <button
-                  type="button"
-                  onClick={() => void handleDeleteApp(selectedApp.id)}
-                  className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs text-zinc-500 transition hover:bg-red-500/10 hover:text-red-400"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  Delete App
-                </button>
-              )}
-            </nav>
-
             {/* KPI Cards */}
             <section className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
               {[
@@ -615,7 +630,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                         </tr>
                       ) : (
                         summary?.users.map((u) => (
-                          <tr key={u.identity}>
+                          <tr 
+                            key={u.identity}
+                            onClick={() => setDrawerVisitor(u.identity)}
+                            className="cursor-pointer hover:bg-zinc-800/50 transition"
+                          >
                             <td className="py-2.5 pr-4">
                               <div className="flex items-center gap-2">
                                 <span
@@ -777,6 +796,51 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 </pre>
               </section>
             )}
+
+            {/* Behavior Tab */}
+            {activeTab === "behavior" && summary && (
+              <BehaviorTab
+                metrics={{
+                  bounceRate: summary.bounceRate,
+                  avgSessionDepth: summary.avgSessionDepth,
+                  newVisitors: summary.newVisitors,
+                  returningVisitors: summary.returningVisitors,
+                  activitySeries: summary.activitySeries || [],
+                  entryPages: summary.entryPages || [],
+                  exitPages: summary.exitPages || [],
+                  pathTransitions: summary.pathTransitions || [],
+                }}
+              />
+            )}
+
+            {/* Friction Tab */}
+            {activeTab === "friction" && summary && (
+              <FrictionTable
+                items={summary.frictionItems || []}
+                onViewDetails={(item) => {
+                  // Could open drawer for specific session
+                  console.log("View friction details:", item);
+                }}
+              />
+            )}
+
+            {/* Heatmap Tab */}
+            {activeTab === "heatmap" && summary && (
+              <ClickHeatmap
+                points={summary.heatmapPoints || []}
+                paths={summary.facets?.paths || ["/"]}
+                devices={summary.facets?.devices || []}
+                selectedPath={summary.facets?.paths?.[0] || "/"}
+                selectedDevice=""
+                onPathChange={(path) => console.log("Path changed:", path)}
+                onDeviceChange={(device) => console.log("Device changed:", device)}
+              />
+            )}
+
+            {/* Funnel Tab */}
+            {activeTab === "funnel" && selectedAppId && (
+              <FunnelBuilder appId={selectedAppId} range={range} />
+            )}
           </>
         )}
       </main>
@@ -877,6 +941,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         </div>
       )}
+      
+      {/* Session Timeline Drawer */}
+      <SessionTimelineDrawer
+        visitorId={drawerVisitor}
+        sessionId={drawerSession}
+        onClose={() => {
+          setDrawerVisitor(null);
+          setDrawerSession(null);
+        }}
+      />
     </div>
   );
 }
