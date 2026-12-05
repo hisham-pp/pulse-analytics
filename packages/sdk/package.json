@@ -1,5 +1,5 @@
 {
-  "name": "@hisham-pp/pulse-analytics-sdk",
+  "name": "pulse-analytics-sdk",
   "version": "0.2.0",
   "description": "Lightweight React & Next.js behavioral telemetry component for Pulse Analytics",
   "main": "./dist/index.js",
