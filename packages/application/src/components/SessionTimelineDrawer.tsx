@@ -1,8 +1,14 @@
 "use client";
 
-import { X, Clock, MousePointer, Eye, AlertCircle, FormInput, ExternalLink, Download, Zap } from "lucide-react";
+import { X, Clock, MousePointer, Eye, AlertCircle, FormInput, ExternalLink, Download, Zap, Sparkles, Target } from "lucide-react";
 import { useMemo } from "react";
-import { useGetJourneyTimelineQuery } from "@/store/services/analyticsApi";
+import { CoreIconify } from "@/components/core/CoreIconify";
+import { buildSpecialEventMap } from "@/components/SpecialEventBadge";
+import type { SpecialEventDefinition } from "@/lib/types";
+import {
+  useGetJourneyTimelineQuery,
+  useGetSpecialEventsQuery,
+} from "@/store/services/analyticsApi";
 
 interface TimelineEvent {
   id: string;
@@ -52,7 +58,22 @@ function formatTime(isoString: string): string {
   });
 }
 
-function EventIcon({ eventType }: { eventType: string }) {
+function EventIcon({
+  eventType,
+  specialDef,
+}: {
+  eventType: string;
+  specialDef?: SpecialEventDefinition;
+}) {
+  if (specialDef) {
+    return (
+      <CoreIconify
+        icon={specialDef.icon}
+        color={specialDef.color}
+        size={16}
+      />
+    );
+  }
   switch (eventType) {
     case "pageview":
       return <Eye className="h-4 w-4 text-blue-400" />;
@@ -62,6 +83,8 @@ function EventIcon({ eventType }: { eventType: string }) {
       return <MousePointer className="h-4 w-4 text-purple-400" />;
     case "scroll":
       return <Zap className="h-4 w-4 text-yellow-400" />;
+    case "custom":
+      return <Sparkles className="h-4 w-4 text-amber-400" />;
     case "form_submit":
     case "form_abandon":
       return <FormInput className="h-4 w-4 text-green-400" />;
@@ -96,6 +119,15 @@ export function SessionTimelineDrawer({
       pollingInterval: 5000,
       skipPollingIfUnfocused: true,
     },
+  );
+
+  const { data: specialEvents = [] } = useGetSpecialEventsQuery(appId, {
+    skip: !isOpen || !appId,
+  });
+
+  const specialEventMap = useMemo(
+    () => buildSpecialEventMap(specialEvents),
+    [specialEvents],
   );
 
   const events = useMemo<TimelineEvent[]>(() => {
@@ -191,18 +223,38 @@ export function SessionTimelineDrawer({
               {/* Vertical timeline line */}
               <div className="absolute left-[13px] top-0 bottom-0 w-px bg-zinc-800" />
 
-              {events.map((event) => (
+              {events.map((event) => {
+                const specialDef =
+                  event.eventType === "custom" && event.eventName
+                    ? specialEventMap.get(event.eventName)
+                    : undefined;
+                const propEntries =
+                  event.eventType === "custom" && event.props
+                    ? Object.entries(event.props)
+                    : [];
+
+                return (
                 <div key={event.id} className="relative flex gap-4">
                   {/* Icon */}
-                  <div className="relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-zinc-800 bg-zinc-950">
-                    <EventIcon eventType={event.eventType} />
+                  <div
+                    className="relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-zinc-800 bg-zinc-950"
+                    style={
+                      specialDef
+                        ? {
+                            borderColor: `${specialDef.color}60`,
+                            backgroundColor: `${specialDef.color}18`,
+                          }
+                        : undefined
+                    }
+                  >
+                    <EventIcon eventType={event.eventType} specialDef={specialDef} />
                   </div>
 
                   {/* Event Card */}
                   <div className="flex-1 rounded-lg border border-zinc-800 bg-zinc-900/60 p-4">
                     <div className="mb-2 flex items-start justify-between gap-3">
                       <div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="font-medium text-zinc-200">
                             {event.eventType === "pageview"
                               ? "Page View"
@@ -216,8 +268,19 @@ export function SessionTimelineDrawer({
                               ? "Form Abandoned"
                               : event.eventType === "web_vital"
                               ? event.metricName?.toUpperCase()
-                              : event.eventName || event.eventType}
+                              : specialDef?.name || event.eventName || event.eventType}
                           </span>
+                          {specialDef && (
+                            <code className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[11px] text-zinc-400">
+                              {specialDef.event_key}
+                            </code>
+                          )}
+                          {specialDef?.is_goal && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-emerald-300">
+                              <Target className="h-3 w-3" aria-hidden="true" />
+                              Goal
+                            </span>
+                          )}
                           {event.eventType === "rage_click" && (
                             <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-xs font-medium text-red-400">
                               Friction
@@ -366,10 +429,28 @@ export function SessionTimelineDrawer({
                           )}
                         </div>
                       )}
+                      {propEntries.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {propEntries.slice(0, 8).map(([key, val]) => (
+                            <span
+                              key={key}
+                              className="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-zinc-950 px-2 py-0.5 font-mono text-[11px] text-zinc-300"
+                            >
+                              <span className="text-indigo-400">{key}:</span>
+                              <span className="max-w-[160px] truncate">
+                                {typeof val === "object"
+                                  ? JSON.stringify(val)
+                                  : String(val)}
+                              </span>
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

@@ -60,7 +60,7 @@ interface Props {
   userEmail: string;
 }
 
-type TabId = "overview" | "clicks" | "users" | "events" | "behavior" | "friction" | "heatmap" | "funnel" | "setup";
+type TabId = "overview" | "clicks" | "special-events" | "users" | "events" | "behavior" | "friction" | "heatmap" | "funnel" | "setup";
 type TimeRange = "24h" | "7d" | "30d" | "90d";
 
 function formatDuration(ms: number): string {

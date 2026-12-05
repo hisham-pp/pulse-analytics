@@ -1,11 +1,16 @@
 "use client";
 
+import Link from "next/link";
+import { useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import {
+  ArrowRight,
   BarChart3,
   Clock,
   Globe,
   Monitor,
   MousePointerClick,
+  Sparkles,
   Users,
 } from "lucide-react";
 import {
@@ -19,6 +24,11 @@ import {
 } from "recharts";
 import { useDashboardSummary } from "@/hooks/useDashboardContext";
 import { BreakdownCard, ReferrersCard } from "@/components/OverviewBreakdowns";
+import {
+  buildSpecialEventMap,
+  SpecialEventBadge,
+} from "@/components/SpecialEventBadge";
+import { useGetSpecialEventsQuery } from "@/store/services/analyticsApi";
 
 function formatDuration(ms: number): string {
   if (!ms || ms <= 0) return "0s";
@@ -30,6 +40,7 @@ function formatDuration(ms: number): string {
 }
 
 export default function OverviewPage() {
+  const searchParams = useSearchParams();
   const {
     selectedAppId,
     range,
@@ -38,6 +49,51 @@ export default function OverviewPage() {
     data: summary,
     isLoading: loading,
   } = useDashboardSummary(10000);
+  const { data: specialEvents = [] } = useGetSpecialEventsQuery(selectedAppId, {
+    skip: !selectedAppId,
+  });
+
+  const specialEventsHref = useMemo(() => {
+    const params = new URLSearchParams(searchParams.toString());
+    return params.toString()
+      ? `/special-events?${params.toString()}`
+      : "/special-events";
+  }, [searchParams]);
+
+  const specialOverviewRows = useMemo(() => {
+    const defMap = buildSpecialEventMap(specialEvents);
+    const statsMap = new Map(
+      (summary?.customEvents ?? []).map((c) => [c.eventName, c]),
+    );
+    const seen = new Set<string>();
+    const rows: Array<{
+      eventKey: string;
+      definition: (typeof specialEvents)[number] | undefined;
+      count: number;
+      uniqueVisitors: number;
+    }> = [];
+
+    for (const def of specialEvents) {
+      seen.add(def.event_key);
+      const stats = statsMap.get(def.event_key);
+      rows.push({
+        eventKey: def.event_key,
+        definition: def,
+        count: stats?.count ?? 0,
+        uniqueVisitors: stats?.uniqueVisitors ?? 0,
+      });
+    }
+    for (const item of summary?.customEvents ?? []) {
+      if (seen.has(item.eventName)) continue;
+      rows.push({
+        eventKey: item.eventName,
+        definition: defMap.get(item.eventName),
+        count: item.count,
+        uniqueVisitors: item.uniqueVisitors,
+      });
+    }
+    return rows.sort((a, b) => b.count - a.count);
+  }, [specialEvents, summary?.customEvents]);
 
   if (!selectedAppId) {
     return (
@@ -216,6 +272,72 @@ export default function OverviewPage() {
           onToggleFilter={toggleFilter}
         />
       </div>
+
+      {/* Special Events & Goals Summary */}
+      <section className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-indigo-400" aria-hidden="true" />
+            <h2 className="text-sm font-semibold text-zinc-200">
+              Special Events &amp; Goals
+            </h2>
+          </div>
+          <Link
+            href={specialEventsHref}
+            className="inline-flex items-center gap-1 text-xs font-medium text-indigo-300 transition hover:text-indigo-200"
+          >
+            Configure &amp; manage
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+
+        {specialOverviewRows.length === 0 ? (
+          <p className="py-4 text-center text-xs text-zinc-500">
+            No special events configured or received yet.{" "}
+            <Link
+              href={specialEventsHref}
+              className="text-indigo-400 underline-offset-2 hover:underline"
+            >
+              Configure your first special event
+            </Link>
+            .
+          </p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {specialOverviewRows.slice(0, 6).map((row) => {
+              const isFiltered = filters.eventName === row.eventKey;
+              return (
+                <button
+                  key={row.eventKey}
+                  type="button"
+                  onClick={() => toggleFilter("eventName", row.eventKey)}
+                  aria-pressed={isFiltered}
+                  className={`flex items-center justify-between gap-3 rounded-xl border p-3 text-left transition ${
+                    isFiltered
+                      ? "border-indigo-500/60 bg-indigo-500/10"
+                      : "border-zinc-800 bg-zinc-950/60 hover:border-zinc-700"
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <SpecialEventBadge
+                      definition={row.definition}
+                      eventName={row.eventKey}
+                    />
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <div className="text-sm font-semibold tabular-nums text-white">
+                      {row.count.toLocaleString()}
+                    </div>
+                    <div className="text-[11px] tabular-nums text-zinc-400">
+                      {row.uniqueVisitors} visitor{row.uniqueVisitors === 1 ? "" : "s"}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

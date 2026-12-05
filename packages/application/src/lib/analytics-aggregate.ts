@@ -87,6 +87,7 @@ export function parseFiltersFromParams(
     referrer: params.get("referrer")?.trim() || "",
     utmSource: params.get("utmSource")?.trim() || "",
     eventType: params.get("eventType")?.trim() || "",
+    eventName: params.get("eventName")?.trim() || "",
     visitorType,
     propKey: params.get("propKey")?.trim() || "",
     propValue: params.get("propValue")?.trim() || "",
@@ -308,6 +309,9 @@ export function filterAnalyticsEvents(
       return false;
     }
     if (filters.eventType && ev.event_type !== filters.eventType) return false;
+    if (filters.eventName && (ev.event_name || "") !== filters.eventName) {
+      return false;
+    }
     if (filters.visitorType === "identified" && !ev.user_id) return false;
     if (!matchesPropFilter(ev.props, filters.propKey, filters.propValue)) {
       return false;
@@ -321,6 +325,7 @@ export function filterAnalyticsEvents(
     filters.path ||
       filters.referrer ||
       filters.eventType ||
+      filters.eventName ||
       filters.propKey ||
       filters.search,
   );
@@ -339,6 +344,7 @@ export function buildDashboardSummary({
   activitySeries,
   cohorts,
   pathTransitions,
+  goalEventKeys = [],
 }: {
   allEvents: AnalyticsEventRow[];
   allSessions: AnalyticsSessionRow[];
@@ -346,6 +352,7 @@ export function buildDashboardSummary({
   activitySeries: ActivityPoint[];
   cohorts: CohortRow[];
   pathTransitions: PathTransitionEdge[];
+  goalEventKeys?: string[];
 }): DashboardSummary {
   const facets = extractFacets(allEvents);
   const { sessionMap, filteredEvents, activeSessions } = filterAnalyticsEvents(
@@ -499,10 +506,17 @@ export function buildDashboardSummary({
       eventName: string;
       count: number;
       visitors: Set<string>;
+      sessions: Set<string>;
+      propKeys: Set<string>;
+      paths: Map<string, number>;
       sampleProps: Record<string, unknown>;
       lastSeen: string;
     }
   >();
+  const customVisitorSet = new Set<string>();
+  const goalKeySet = new Set<string>(goalEventKeys);
+  const goalSessionSet = new Set<string>();
+  let totalCustomEvents = 0;
 
   const userMap = new Map<
     string,
@@ -534,6 +548,7 @@ export function buildDashboardSummary({
       visitors: Set<string>;
       clicks: number;
       errors: number;
+      customEvents: number;
     }
   >();
 
@@ -588,7 +603,13 @@ export function buildDashboardSummary({
     const bucket = getBucketKey(ev.created_at);
     let tsEntry = tsMap.get(bucket);
     if (!tsEntry) {
-      tsEntry = { pageviews: 0, visitors: new Set(), clicks: 0, errors: 0 };
+      tsEntry = {
+        pageviews: 0,
+        visitors: new Set(),
+        clicks: 0,
+        errors: 0,
+        customEvents: 0,
+      };
       tsMap.set(bucket, tsEntry);
     }
     tsEntry.visitors.add(ev.visitor_id);
@@ -757,12 +778,21 @@ export function buildDashboardSummary({
       oEntry.count += 1;
       oEntry.visitors.add(ev.visitor_id);
     } else if (ev.event_type === "custom" && ev.event_name) {
+      totalCustomEvents += 1;
+      tsEntry.customEvents += 1;
+      customVisitorSet.add(ev.visitor_id);
+      if (goalKeySet.has(ev.event_name)) {
+        goalSessionSet.add(ev.session_id);
+      }
       let cEntry = customMap.get(ev.event_name);
       if (!cEntry) {
         cEntry = {
           eventName: ev.event_name,
           count: 0,
           visitors: new Set(),
+          sessions: new Set(),
+          propKeys: new Set(),
+          paths: new Map(),
           sampleProps: ev.props || {},
           lastSeen: ev.created_at,
         };
@@ -770,6 +800,13 @@ export function buildDashboardSummary({
       }
       cEntry.count += 1;
       cEntry.visitors.add(ev.visitor_id);
+      cEntry.sessions.add(ev.session_id);
+      cEntry.paths.set(ev.path, (cEntry.paths.get(ev.path) ?? 0) + 1);
+      if (ev.props && typeof ev.props === "object") {
+        for (const k of Object.keys(ev.props)) {
+          if (cEntry.propKeys.size < 30) cEntry.propKeys.add(k);
+        }
+      }
       if (ev.created_at > cEntry.lastSeen) {
         cEntry.lastSeen = ev.created_at;
         if (ev.props && Object.keys(ev.props).length > 0) {
@@ -967,6 +1004,7 @@ export function buildDashboardSummary({
       visitors: val.visitors.size,
       clicks: val.clicks,
       errors: val.errors,
+      customEvents: val.customEvents,
     }));
 
   const heatmapPoints: HeatmapPoint[] = Array.from(heatmapBuckets.values())
@@ -1064,7 +1102,7 @@ export function buildDashboardSummary({
       uniqueVisitors: c.visitors.size,
     }))
     .sort((a, b) => b.count - a.count)
-    .slice(0, 40);
+    .slice(0, 500);
 
   const frictionItems: FrictionItem[] = Array.from(frictionMap.values())
     .map((f) => ({
@@ -1078,7 +1116,7 @@ export function buildDashboardSummary({
       lastSeen: f.lastSeen,
     }))
     .sort((a, b) => b.count - a.count)
-    .slice(0, 40);
+    .slice(0, 500);
 
   const errors: ErrorSummaryItem[] = Array.from(errorMap.values())
     .map((e) => ({
@@ -1129,11 +1167,23 @@ export function buildDashboardSummary({
       eventName: c.eventName,
       count: c.count,
       uniqueVisitors: c.visitors.size,
+      sessions: c.sessions.size,
       sampleProps: c.sampleProps,
+      propKeys: Array.from(c.propKeys).sort(),
+      topPaths: Array.from(c.paths.entries())
+        .map(([path, count]) => ({ path, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 5),
       lastSeen: c.lastSeen,
     }))
     .sort((a, b) => b.count - a.count)
-    .slice(0, 40);
+    .slice(0, 100);
+
+  const goalConversionSessions = goalSessionSet.size;
+  const goalConversionRate =
+    sessionCount > 0
+      ? Number(((goalConversionSessions / sessionCount) * 100).toFixed(1))
+      : 0;
 
   const utmAttribution: UtmAttributionItem[] = Array.from(utmMap.values())
     .map((u) => ({
@@ -1175,7 +1225,7 @@ export function buildDashboardSummary({
       lastSeen: u.lastSeen,
     }))
     .sort((a, b) => b.lastSeen.localeCompare(a.lastSeen))
-    .slice(0, 100);
+    .slice(0, 1000);
 
   return {
     totalPageviews,
@@ -1216,6 +1266,10 @@ export function buildDashboardSummary({
     forms,
     outboundAndDownloads,
     customEvents,
+    totalCustomEvents,
+    uniqueCustomVisitors: customVisitorSet.size,
+    goalConversionSessions,
+    goalConversionRate,
     users,
     recentEvents: filteredEvents.slice(0, 100),
     facets,

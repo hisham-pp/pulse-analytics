@@ -28,6 +28,7 @@ export function useDashboardContext() {
   const utmSource = searchParams.get("utmSource");
   const path = searchParams.get("path");
   const referrer = searchParams.get("referrer");
+  const eventName = searchParams.get("eventName");
 
   const filters = useMemo<FilterState>(
     () => ({
@@ -38,8 +39,9 @@ export function useDashboardContext() {
       utmSource,
       path,
       referrer,
+      eventName,
     }),
-    [country, browser, os, device, utmSource, path, referrer],
+    [country, browser, os, device, utmSource, path, referrer, eventName],
   );
 
   const toggleFilter = useCallback(
@@ -83,6 +85,7 @@ export function useDashboardSummary(pollingInterval = 10000) {
       utmSource: filters.utmSource,
       path: filters.path,
       referrer: filters.referrer,
+      eventName: filters.eventName,
     },
     {
       skip: !selectedAppId,

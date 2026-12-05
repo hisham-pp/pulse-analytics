@@ -41,12 +41,46 @@ Enabled by default and configurable via boolean props (`trackPageviews`, `trackC
 - **Client Errors & Core Web Vitals**: Captures uncaught `error` / `unhandledrejection` events and `LCP`, `INP`, `CLS`, `TTFB` per route.
 - **Batched Reliable Transport**: Uses `fetchLater()` with `AbortController` batching and `keepalive` / `sendBeacon` fallback.
 
-## Custom Events, User Identification & Flushing
+## Custom & Special Events, User Identification & Flushing
+
+Configure special events per project in your Pulse Analytics dashboard (with custom Iconify icons, colors, and conversion goals), then trigger them from your app using their configured Event ID (e.g. `image_scanning`):
 
 ```ts
-import { flushAnalytics, identifyUser, trackEvent } from "pulse-analytics-sdk";
+import {
+  createEventTracker,
+  flushAnalytics,
+  identifyUser,
+  trackEvent,
+  trackSpecialEvent,
+} from "pulse-analytics-sdk";
 
 identifyUser("user_123", { email: "user@example.com", plan: "pro" });
+
+// Option 1: Direct call with optional immediate/oncePerSession options
+trackSpecialEvent("image_scanning", { mode: "camera", durationMs: 420 }, { immediate: true });
 trackEvent("action_completed", { count: 42 });
+
+// Option 2: Reusable typed tracker
+const trackImageScanning = createEventTracker<{ mode: "camera" | "upload"; success: boolean }>(
+  "image_scanning",
+);
+trackImageScanning({ mode: "upload", success: true });
+trackImageScanning.immediate({ mode: "camera", success: true });
+trackImageScanning.once({ mode: "camera", success: true });
+
 flushAnalytics();
+```
+
+### Declarative HTML Attribute Tracking
+
+Clicks and form submissions with `data-pulse-event` are tracked automatically (`trackSpecialAttributes={true}` by default):
+
+```tsx
+<button
+  data-pulse-event="image_scanning"
+  data-pulse-prop-mode="camera"
+  data-pulse-immediate
+>
+  Scan Image
+</button>
 ```

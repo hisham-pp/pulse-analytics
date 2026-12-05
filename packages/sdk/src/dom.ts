@@ -193,3 +193,47 @@ export function getFieldDescriptor(el: Element): string | null {
 
   return label ? label.trim().slice(0, 80) : null;
 }
+
+export interface DeclarativeSpecialEvent {
+  eventName: string;
+  props: Record<string, unknown>;
+  immediate: boolean;
+  oncePerSession: boolean;
+}
+
+export function extractDeclarativeSpecialEvent(
+  el: Element,
+): DeclarativeSpecialEvent | null {
+  const rawName = el.getAttribute("data-pulse-event");
+  if (!rawName || !rawName.trim()) return null;
+
+  const eventName = rawName.trim().slice(0, 160);
+  const props: Record<string, unknown> = {};
+
+  const rawPropsJson = el.getAttribute("data-pulse-props");
+  if (rawPropsJson) {
+    try {
+      const parsed = JSON.parse(rawPropsJson) as unknown;
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        Object.assign(props, parsed);
+      }
+    } catch {
+      // Ignore malformed JSON on data-pulse-props
+    }
+  }
+
+  for (const attr of Array.from(el.attributes)) {
+    if (!attr.name.startsWith("data-pulse-prop-")) continue;
+    const propKey = attr.name.slice("data-pulse-prop-".length).trim();
+    if (propKey) {
+      props[propKey.slice(0, 80)] = attr.value.slice(0, 300);
+    }
+  }
+
+  return {
+    eventName,
+    props,
+    immediate: el.hasAttribute("data-pulse-immediate"),
+    oncePerSession: el.hasAttribute("data-pulse-once"),
+  };
+}

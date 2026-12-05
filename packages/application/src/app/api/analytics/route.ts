@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
       ? { [filters.propKey]: filters.propValue }
       : null;
 
-  const [eventsRes, sessionsRes, retentionRes, transitionsRes] =
+  const [eventsRes, sessionsRes, retentionRes, transitionsRes, specialEventsRes] =
     await Promise.all([
       supabase
         .from("analytics_events")
@@ -75,6 +75,10 @@ export async function GET(request: NextRequest) {
         p_utm_source: filters.utmSource || null,
         p_props_filter: propsFilter,
       }),
+      supabase
+        .from("analytics_special_events")
+        .select("event_key, is_goal")
+        .eq("app_id", appId),
     ]);
 
   if (eventsRes.error) {
@@ -95,6 +99,13 @@ export async function GET(request: NextRequest) {
     cohorts?: CohortRow[];
   };
 
+  const goalEventKeys = ((specialEventsRes.data ?? []) as Array<{
+    event_key: string;
+    is_goal: boolean;
+  }>)
+    .filter((row) => row.is_goal)
+    .map((row) => row.event_key);
+
   const summary = buildDashboardSummary({
     allEvents: (eventsRes.data ?? []) as AnalyticsEventRow[],
     allSessions: (sessionsRes.data ?? []) as AnalyticsSessionRow[],
@@ -108,6 +119,7 @@ export async function GET(request: NextRequest) {
     pathTransitions: Array.isArray(transitionsRes.data)
       ? (transitionsRes.data as PathTransitionEdge[])
       : [],
+    goalEventKeys,
   });
 
   return NextResponse.json(summary);

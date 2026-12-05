@@ -7,6 +7,7 @@ import type { TimeRange } from "@/lib/types";
 import {
   type FilterOptions,
   useGetAnalyticsFiltersQuery,
+  useGetSpecialEventsQuery,
 } from "@/store/services/analyticsApi";
 
 export interface FilterState {
@@ -17,6 +18,7 @@ export interface FilterState {
   utmSource: string | null;
   path: string | null;
   referrer: string | null;
+  eventName?: string | null;
 }
 
 interface Props {
@@ -45,6 +47,7 @@ const FILTER_LABELS: Array<{ key: keyof FilterState; label: string }> = [
   { key: "device", label: "Device" },
   { key: "referrer", label: "Referrer" },
   { key: "utmSource", label: "UTM" },
+  { key: "eventName", label: "Event" },
 ];
 
 export function GlobalFilters({
@@ -61,6 +64,9 @@ export function GlobalFilters({
     { appId, range: range as TimeRange },
     { skip: !appId },
   );
+  const { data: specialEvents = [] } = useGetSpecialEventsQuery(appId, {
+    skip: !appId,
+  });
 
   const activeEntries = FILTER_LABELS.flatMap(({ key, label }) => {
     const value = filters[key];
@@ -77,6 +83,7 @@ export function GlobalFilters({
       utmSource: null,
       path: null,
       referrer: null,
+      eventName: null,
     });
   }
 
@@ -284,6 +291,35 @@ export function GlobalFilters({
               placeholder="All sources"
             />
           </div>
+
+          {specialEvents.length > 0 && (
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                Special Event
+              </label>
+              <CoreAutocomplete
+                value={
+                  specialEvents.find(
+                    (ev) => ev.event_key === (filters.eventName ?? null),
+                  ) || null
+                }
+                onChange={(_, newValue) =>
+                  onFiltersChange({
+                    ...filters,
+                    eventName: newValue ? newValue.event_key : null,
+                  })
+                }
+                options={specialEvents}
+                getOptionLabel={(opt) =>
+                  typeof opt === "string"
+                    ? opt
+                    : `${opt.name} (${opt.event_key})`
+                }
+                isOptionEqualToValue={(a, b) => a.event_key === b.event_key}
+                placeholder="All events"
+              />
+            </div>
+          )}
         </div>
       )}
     </div>

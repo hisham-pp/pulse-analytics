@@ -42,10 +42,47 @@ export interface AnalyticsProps {
   trackErrors?: boolean;
   /** Capture Core Web Vitals (LCP, INP, CLS, TTFB) (default: true) */
   trackWebVitals?: boolean;
+  /** Automatically track clicks/forms with data-pulse-event attributes (default: true) */
+  trackSpecialAttributes?: boolean;
   /** Debounce window (ms) for batching telemetry via fetchLater (default: 2000) */
   batchWindowMs?: number;
   /** Disable tracking in local dev or when opted out (default: false) */
   disabled?: boolean;
+}
+
+export interface TrackEventOptions {
+  /** Override route path for this event */
+  path?: string;
+  /** Override full URL for this event */
+  url?: string;
+  /** Override document title for this event */
+  title?: string;
+  /** Send immediately instead of waiting for the batch window */
+  immediate?: boolean;
+  /** Force-flush the telemetry queue immediately after enqueueing */
+  flush?: boolean;
+  /** Fire at most once per browser session */
+  oncePerSession?: boolean;
+  /** Custom session deduplication key (implies oncePerSession behavior) */
+  dedupeKey?: string;
+}
+
+export interface SpecialEventTracker<
+  TProps extends Record<string, unknown> = Record<string, unknown>,
+> {
+  (props?: TProps, options?: TrackEventOptions): void;
+  /** Track immediately without waiting for the batch window */
+  immediate: (
+    props?: TProps,
+    options?: Omit<TrackEventOptions, "immediate">,
+  ) => void;
+  /** Track at most once per browser session */
+  once: (
+    props?: TProps,
+    options?: Omit<TrackEventOptions, "oncePerSession">,
+  ) => void;
+  /** Configured special event identifier */
+  readonly eventName: string;
 }
 
 export interface InternalConfig {

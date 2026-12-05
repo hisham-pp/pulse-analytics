@@ -13,11 +13,22 @@ import {
   Users,
   AlertTriangle,
   Menu,
+  Sparkles,
   X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 
-type TabId = "overview" | "behavior" | "clicks" | "friction" | "heatmap" | "funnel" | "users" | "events" | "setup";
+type TabId =
+  | "overview"
+  | "behavior"
+  | "clicks"
+  | "special-events"
+  | "friction"
+  | "heatmap"
+  | "funnel"
+  | "users"
+  | "events"
+  | "setup";
 
 interface Props {
   activeTab: TabId;
@@ -34,12 +45,14 @@ const PRESERVED_PARAMS = [
   "utmSource",
   "path",
   "referrer",
+  "eventName",
 ] as const;
 
 const tabs = [
   { id: "overview" as const, label: "Overview", icon: BarChart3, href: "/overview" },
   { id: "behavior" as const, label: "Behavior & Flows", icon: TrendingUp, href: "/behavior" },
   { id: "clicks" as const, label: "Click Tracking", icon: MousePointerClick, href: "/clicks" },
+  { id: "special-events" as const, label: "Special Events", icon: Sparkles, href: "/special-events" },
   { id: "friction" as const, label: "Friction Signals", icon: AlertTriangle, href: "/friction" },
   { id: "heatmap" as const, label: "Click Heatmap", icon: Flame, href: "/heatmap" },
   { id: "funnel" as const, label: "Funnel Builder", icon: FilterIcon, href: "/funnel" },

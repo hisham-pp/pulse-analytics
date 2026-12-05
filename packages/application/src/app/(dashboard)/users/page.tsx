@@ -8,11 +8,24 @@ import {
   DeviceIcon,
   OsIcon,
 } from "@/components/AnalyticsIcons";
+import {
+  TablePagination,
+  useClientPagination,
+} from "@/components/TablePagination";
 
 export default function UsersPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { data: summary, isLoading: loading } = useDashboardSummary(10000);
+  const users = summary?.users ?? [];
+  const {
+    page,
+    pageSize,
+    totalItems,
+    paginatedItems,
+    setPage,
+    setPageSize,
+  } = useClientPagination(users, 25);
 
   const openUserDrawer = (identity: string) => {
     const params = new URLSearchParams(searchParams);
@@ -22,9 +35,16 @@ export default function UsersPage() {
 
   return (
     <section className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
-      <h2 className="mb-4 text-sm font-semibold text-zinc-200">
-        Visitors & Identified Users
-      </h2>
+      <div className="mb-4 flex items-center gap-2">
+        <h2 className="text-sm font-semibold text-zinc-200">
+          Visitors & Identified Users
+        </h2>
+        {totalItems > 0 && (
+          <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-[11px] font-medium tabular-nums text-zinc-300">
+            {totalItems.toLocaleString()}
+          </span>
+        )}
+      </div>
       <div
         tabIndex={0}
         role="region"
@@ -51,14 +71,14 @@ export default function UsersPage() {
                   Loading...
                 </td>
               </tr>
-            ) : (summary?.users ?? []).length === 0 ? (
+            ) : totalItems === 0 ? (
               <tr>
                 <td colSpan={8} className="py-8 text-center text-zinc-500">
                   No visitors recorded yet.
                 </td>
               </tr>
             ) : (
-              summary?.users.map((u) => (
+              paginatedItems.map((u) => (
                 <tr
                   key={u.identity}
                   onClick={() => openUserDrawer(u.identity)}
@@ -107,6 +127,15 @@ export default function UsersPage() {
           </tbody>
         </table>
       </div>
+
+      <TablePagination
+        page={page}
+        pageSize={pageSize}
+        totalItems={totalItems}
+        itemLabel="visitors"
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
+      />
     </section>
   );
 }

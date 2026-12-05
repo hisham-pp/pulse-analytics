@@ -1,15 +1,35 @@
 "use client";
 
 import { useDashboardSummary } from "@/hooks/useDashboardContext";
+import {
+  TablePagination,
+  useClientPagination,
+} from "@/components/TablePagination";
 
 export default function ClicksPage() {
   const { data: summary, isLoading: loading } = useDashboardSummary(10000);
+  const topClicks = summary?.topClicks ?? [];
+  const {
+    page,
+    pageSize,
+    totalItems,
+    paginatedItems,
+    setPage,
+    setPageSize,
+  } = useClientPagination(topClicks, 25);
 
   return (
     <section className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
-      <h2 className="mb-4 text-sm font-semibold text-zinc-200">
-        Everywhere Users Clicked
-      </h2>
+      <div className="mb-4 flex items-center gap-2">
+        <h2 className="text-sm font-semibold text-zinc-200">
+          Everywhere Users Clicked
+        </h2>
+        {totalItems > 0 && (
+          <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-[11px] font-medium tabular-nums text-zinc-300">
+            {totalItems.toLocaleString()}
+          </span>
+        )}
+      </div>
       <div
         tabIndex={0}
         role="region"
@@ -34,14 +54,14 @@ export default function ClicksPage() {
                   Loading...
                 </td>
               </tr>
-            ) : (summary?.topClicks ?? []).length === 0 ? (
+            ) : totalItems === 0 ? (
               <tr>
                 <td colSpan={6} className="py-8 text-center text-zinc-500">
                   No click events recorded yet.
                 </td>
               </tr>
             ) : (
-              summary?.topClicks.map((click, idx) => (
+              paginatedItems.map((click, idx) => (
                 <tr key={`${click.path}-${click.selector}-${idx}`}>
                   <td className="py-2.5 pr-4">
                     <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[11px] text-indigo-300">
@@ -69,6 +89,15 @@ export default function ClicksPage() {
           </tbody>
         </table>
       </div>
+
+      <TablePagination
+        page={page}
+        pageSize={pageSize}
+        totalItems={totalItems}
+        itemLabel="elements"
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
+      />
     </section>
   );
 }

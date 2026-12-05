@@ -1,6 +1,10 @@
 "use client";
 
 import { AlertTriangle, MousePointer2 } from "lucide-react";
+import {
+  TablePagination,
+  useClientPagination,
+} from "@/components/TablePagination";
 
 interface FrictionItem {
   signal: "rage_click" | "dead_click";
@@ -19,6 +23,15 @@ interface Props {
 }
 
 export function FrictionTable({ items, onViewDetails }: Props) {
+  const {
+    page,
+    pageSize,
+    totalItems,
+    paginatedItems,
+    setPage,
+    setPageSize,
+  } = useClientPagination(items, 25);
+
   if (items.length === 0) {
     return (
       <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-12 text-center">
@@ -32,8 +45,13 @@ export function FrictionTable({ items, onViewDetails }: Props) {
   }
 
   return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-900/60">
-      <div className="overflow-x-auto">
+    <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Friction signals table"
+        className="overflow-x-auto"
+      >
         <table className="w-full text-sm">
           <thead className="border-b border-zinc-800 bg-zinc-900/80">
             <tr>
@@ -61,9 +79,9 @@ export function FrictionTable({ items, onViewDetails }: Props) {
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-800">
-            {items.map((item, idx) => (
+            {paginatedItems.map((item, idx) => (
               <tr
-                key={idx}
+                key={`${item.signal}-${item.path}-${item.selector}-${idx}`}
                 className="transition hover:bg-zinc-800/50 cursor-pointer"
                 onClick={() => onViewDetails?.(item)}
               >
@@ -122,6 +140,15 @@ export function FrictionTable({ items, onViewDetails }: Props) {
           </tbody>
         </table>
       </div>
+
+      <TablePagination
+        page={page}
+        pageSize={pageSize}
+        totalItems={totalItems}
+        itemLabel="signals"
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
+      />
     </div>
   );
 }

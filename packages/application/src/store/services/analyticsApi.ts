@@ -5,6 +5,8 @@ import type {
   FunnelStepConfig,
   FunnelStepResult,
   JourneyTimelineResponse,
+  PaginatedEventsResponse,
+  SpecialEventDefinition,
   TimeRange,
 } from "@/lib/types";
 
@@ -19,10 +21,17 @@ export interface AnalyticsSummaryParams {
   path?: string | null;
   referrer?: string | null;
   eventType?: string | null;
+  eventName?: string | null;
   visitorType?: string | null;
   propKey?: string | null;
   propValue?: string | null;
   search?: string | null;
+}
+
+export interface AnalyticsEventsParams extends AnalyticsSummaryParams {
+  page?: number;
+  pageSize?: number;
+  onlyCustom?: boolean;
 }
 
 export interface AnalyticsFiltersParams {
@@ -76,6 +85,44 @@ export interface RunFunnelRequest {
   propValue?: string | null;
 }
 
+export interface CreateSpecialEventRequest {
+  appId: string;
+  eventKey: string;
+  name: string;
+  description?: string | null;
+  icon: string;
+  color: string;
+  category: string;
+  isGoal: boolean;
+  expectedProps?: string[];
+}
+
+export interface UpdateSpecialEventRequest {
+  id: string;
+  appId?: string;
+  eventKey?: string;
+  name?: string;
+  description?: string | null;
+  icon?: string;
+  color?: string;
+  category?: string;
+  isGoal?: boolean;
+  expectedProps?: string[];
+}
+
+export interface IconSearchParams {
+  q: string;
+  prefix?: string;
+  limit?: number;
+}
+
+export interface IconSearchResponse {
+  icons: string[];
+  total: number;
+  collections?: Record<string, string>;
+  source: "curated" | "iconify" | "fallback";
+}
+
 export type ExportFormat = "csv" | "json";
 
 export interface ExportAnalyticsRequest extends AnalyticsSummaryParams {
@@ -97,6 +144,7 @@ function buildAnalyticsSearchParams(params: AnalyticsSummaryParams): URLSearchPa
     ["path", params.path],
     ["referrer", params.referrer],
     ["eventType", params.eventType],
+    ["eventName", params.eventName],
     ["visitorType", params.visitorType],
     ["propKey", params.propKey],
     ["propValue", params.propValue],
@@ -137,7 +185,7 @@ export function extractApiErrorMessage(error: unknown, fallback: string): string
 export const analyticsApi = createApi({
   reducerPath: "analyticsApi",
   baseQuery: fetchBaseQuery({ baseUrl: "/api" }),
-  tagTypes: ["Analytics", "Filters", "Journey", "Apps"],
+  tagTypes: ["Analytics", "Filters", "Journey", "Apps", "SpecialEvents"],
   endpoints: (builder) => ({
     getApps: builder.query<AnalyticsApp[], void>({
       query: () => "/apps",
@@ -186,12 +234,110 @@ export const analyticsApi = createApi({
         "Analytics",
         "Filters",
         "Journey",
+        "SpecialEvents",
       ],
+    }),
+
+    getSpecialEvents: builder.query<SpecialEventDefinition[], string>({
+      query: (appId) =>
+        `/special-events?${new URLSearchParams({ appId }).toString()}`,
+      transformResponse: (response: {
+        specialEvents?: SpecialEventDefinition[];
+      }) => response.specialEvents ?? [],
+      providesTags: (result, _error, appId) =>
+        result
+          ? [
+              ...result.map(({ id }) => ({
+                type: "SpecialEvents" as const,
+                id,
+              })),
+              { type: "SpecialEvents" as const, id: `LIST:${appId}` },
+            ]
+          : [{ type: "SpecialEvents" as const, id: `LIST:${appId}` }],
+    }),
+
+    createSpecialEvent: builder.mutation<
+      SpecialEventDefinition,
+      CreateSpecialEventRequest
+    >({
+      query: (body) => ({
+        url: "/special-events",
+        method: "POST",
+        body,
+      }),
+      transformResponse: (response: { specialEvent: SpecialEventDefinition }) =>
+        response.specialEvent,
+      invalidatesTags: (_result, _error, arg) => [
+        { type: "SpecialEvents", id: `LIST:${arg.appId}` },
+        { type: "Analytics", id: arg.appId },
+      ],
+    }),
+
+    updateSpecialEvent: builder.mutation<
+      SpecialEventDefinition,
+      UpdateSpecialEventRequest
+    >({
+      query: (body) => ({
+        url: "/special-events",
+        method: "PATCH",
+        body,
+      }),
+      transformResponse: (response: { specialEvent: SpecialEventDefinition }) =>
+        response.specialEvent,
+      invalidatesTags: (_result, _error, arg) => [
+        { type: "SpecialEvents", id: arg.id },
+        ...(arg.appId
+          ? [{ type: "SpecialEvents" as const, id: `LIST:${arg.appId}` }]
+          : ["SpecialEvents" as const]),
+        "Analytics",
+      ],
+    }),
+
+    deleteSpecialEvent: builder.mutation<
+      { ok: boolean },
+      { id: string; appId: string }
+    >({
+      query: ({ id }) => ({
+        url: `/special-events?id=${encodeURIComponent(id)}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: (_result, _error, arg) => [
+        { type: "SpecialEvents", id: arg.id },
+        { type: "SpecialEvents", id: `LIST:${arg.appId}` },
+        { type: "Analytics", id: arg.appId },
+      ],
+    }),
+
+    searchIcons: builder.query<IconSearchResponse, IconSearchParams>({
+      query: ({ q, prefix, limit = 48 }) => {
+        const params = new URLSearchParams({ q, limit: String(limit) });
+        if (prefix) params.set("prefix", prefix);
+        return `/icons/search?${params.toString()}`;
+      },
     }),
 
     getAnalyticsSummary: builder.query<DashboardSummary, AnalyticsSummaryParams>({
       query: (params) =>
         `/analytics?${buildAnalyticsSearchParams(params).toString()}`,
+      providesTags: (_result, _error, arg) => [
+        { type: "Analytics", id: arg.appId },
+        "Analytics",
+      ],
+    }),
+
+    getAnalyticsEvents: builder.query<
+      PaginatedEventsResponse,
+      AnalyticsEventsParams
+    >({
+      query: ({ page = 1, pageSize = 25, onlyCustom = false, ...rest }) => {
+        const searchParams = buildAnalyticsSearchParams(rest);
+        searchParams.set("page", String(page));
+        searchParams.set("pageSize", String(pageSize));
+        if (onlyCustom) {
+          searchParams.set("onlyCustom", "true");
+        }
+        return `/analytics/events?${searchParams.toString()}`;
+      },
       providesTags: (_result, _error, arg) => [
         { type: "Analytics", id: arg.appId },
         "Analytics",
@@ -298,7 +444,13 @@ export const {
   useCreateAppMutation,
   useUpdateAppMutation,
   useDeleteAppMutation,
+  useGetSpecialEventsQuery,
+  useCreateSpecialEventMutation,
+  useUpdateSpecialEventMutation,
+  useDeleteSpecialEventMutation,
+  useSearchIconsQuery,
   useGetAnalyticsSummaryQuery,
+  useGetAnalyticsEventsQuery,
   useGetAnalyticsFiltersQuery,
   useGetJourneyTimelineQuery,
   useRunFunnelAnalysisMutation,

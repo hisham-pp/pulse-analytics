@@ -1,10 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Plus, Trash2, Play, TrendingDown } from "lucide-react";
 import type { FunnelStepResult, TimeRange } from "@/lib/types";
 import { CoreAutocomplete } from "@/components/core/CoreAutocomplete";
-import { useRunFunnelAnalysisMutation } from "@/store/services/analyticsApi";
+import { CoreIconify } from "@/components/core/CoreIconify";
+import {
+  useGetSpecialEventsQuery,
+  useRunFunnelAnalysisMutation,
+} from "@/store/services/analyticsApi";
 
 interface FunnelStep {
   id: string;
@@ -31,10 +35,14 @@ interface Props {
 }
 
 export function FunnelBuilder({ appId, range, onRun }: Props) {
+  const eventDatalistId = useId();
   const [steps, setSteps] = useState<FunnelStep[]>([
     { id: "1", label: "Step 1", matchType: "path", value: "/" },
   ]);
   const [results, setResults] = useState<FunnelStepResult[]>([]);
+  const { data: specialEvents = [] } = useGetSpecialEventsQuery(appId, {
+    skip: !appId,
+  });
   const [runFunnelAnalysis, { isLoading: loading }] =
     useRunFunnelAnalysisMutation();
 
@@ -146,18 +154,46 @@ export function FunnelBuilder({ appId, range, onRun }: Props) {
 
                   <input
                     type="text"
+                    list={step.matchType === "event" ? eventDatalistId : undefined}
                     value={step.value}
                     onChange={(e) => updateStep(step.id, { value: e.target.value })}
                     placeholder={
                       step.matchType === "path"
                         ? "/page-path"
                         : step.matchType === "event"
-                        ? "event_name"
+                        ? "event_name (e.g. image_scanning)"
                         : "button text"
                     }
                     className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-200"
                   />
                 </div>
+                {step.matchType === "event" && specialEvents.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {specialEvents.slice(0, 6).map((ev) => (
+                      <button
+                        key={ev.id}
+                        type="button"
+                        onClick={() =>
+                          updateStep(step.id, {
+                            value: ev.event_key,
+                            label:
+                              step.label.startsWith("Step ") || !step.label.trim()
+                                ? ev.name
+                                : step.label,
+                          })
+                        }
+                        className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition ${
+                          step.value === ev.event_key
+                            ? "border-indigo-500/50 bg-indigo-500/15 text-indigo-200"
+                            : "border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-zinc-600"
+                        }`}
+                      >
+                        <CoreIconify icon={ev.icon} color={ev.color} size={13} />
+                        <span>{ev.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {steps.length > 1 && (
@@ -172,6 +208,14 @@ export function FunnelBuilder({ appId, range, onRun }: Props) {
             </div>
           ))}
         </div>
+
+        <datalist id={eventDatalistId}>
+          {specialEvents.map((ev) => (
+            <option key={ev.id} value={ev.event_key}>
+              {ev.name}
+            </option>
+          ))}
+        </datalist>
 
         <button
           type="button"

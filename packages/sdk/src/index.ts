@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { onCLS, onINP, onLCP, onTTFB, type Metric } from "web-vitals";
 import {
   classifyAnchorClick,
+  extractDeclarativeSpecialEvent,
   getClickLabel,
   getCssSelector,
   getFieldDescriptor,
@@ -13,9 +14,20 @@ import {
   parseQueryParams,
 } from "./dom";
 import { enqueueEvent, flushTelemetryQueue } from "./transport";
-import type { AnalyticsProps, EventPayload, InternalConfig } from "./types";
+import type {
+  AnalyticsProps,
+  EventPayload,
+  InternalConfig,
+  SpecialEventTracker,
+  TrackEventOptions,
+} from "./types";
 
-export type { AnalyticsEventType, AnalyticsProps } from "./types";
+export type {
+  AnalyticsEventType,
+  AnalyticsProps,
+  SpecialEventTracker,
+  TrackEventOptions,
+} from "./types";
 
 interface RouteSnapshot {
   routeKey: string;
@@ -49,22 +61,140 @@ const RAGE_MIN_CLICKS = 3;
 const RAGE_RADIUS_PX = 32;
 const DEAD_CLICK_OBSERVE_MS = 350;
 const SCROLL_MILESTONES = [25, 50, 75, 100] as const;
+const MAX_PENDING_MANUAL_EVENTS = 50;
+
+interface PendingManualEvent {
+  payload: EventPayload;
+  immediate: boolean;
+  flush: boolean;
+}
 
 let activeConfig: InternalConfig | null = null;
 let vitalsRegistered = false;
 let currentVitalPath = "/";
+const pendingManualEvents: PendingManualEvent[] = [];
+const sessionOnceKeys = new Set<string>();
 
-/** Manually track a custom event from anywhere in your app */
+function sanitizeProps(
+  props?: Record<string, unknown>,
+): Record<string, unknown> {
+  if (!props || typeof props !== "object" || Array.isArray(props)) {
+    return {};
+  }
+  return props;
+}
+
+function claimSessionOnce(key: string): boolean {
+  if (sessionOnceKeys.has(key)) return false;
+  try {
+    const storageKey = `__pulse_once:${key}`;
+    if (window.sessionStorage.getItem(storageKey)) {
+      sessionOnceKeys.add(key);
+      return false;
+    }
+    window.sessionStorage.setItem(storageKey, "1");
+  } catch {
+    // Fallback to in-memory deduplication when sessionStorage is unavailable
+  }
+  sessionOnceKeys.add(key);
+  return true;
+}
+
+function emitCustomPayload(
+  payload: EventPayload,
+  options?: TrackEventOptions,
+) {
+  if (typeof window === "undefined") return;
+
+  if (options?.oncePerSession || options?.dedupeKey) {
+    const dedupe = options.dedupeKey || payload.eventName || "custom";
+    if (!claimSessionOnce(dedupe)) return;
+  }
+
+  const immediate = Boolean(options?.immediate || options?.flush);
+  const flush = Boolean(options?.flush);
+
+  if (!activeConfig) {
+    if (pendingManualEvents.length < MAX_PENDING_MANUAL_EVENTS) {
+      pendingManualEvents.push({ payload, immediate, flush });
+    }
+    return;
+  }
+
+  enqueueEvent(activeConfig, payload, immediate);
+  if (flush) {
+    flushTelemetryQueue();
+  }
+}
+
+/** Manually track a custom/special event from anywhere in your app */
 export function trackEvent(
   eventName: string,
   props?: Record<string, unknown>,
+  options?: TrackEventOptions,
 ) {
-  if (!activeConfig) return;
-  enqueueEvent(activeConfig, {
-    eventType: "custom",
-    eventName,
-    props: props ?? {},
+  const normalized =
+    typeof eventName === "string" ? eventName.trim().slice(0, 160) : "";
+  if (!normalized) return;
+
+  emitCustomPayload(
+    {
+      eventType: "custom",
+      eventName: normalized,
+      path: options?.path,
+      url: options?.url,
+      title: options?.title,
+      props: sanitizeProps(props),
+    },
+    options,
+  );
+}
+
+/** Semantic helper to track a configured special event by its project event ID */
+export function trackSpecialEvent<
+  TProps extends Record<string, unknown> = Record<string, unknown>,
+>(eventId: string, props?: TProps, options?: TrackEventOptions) {
+  trackEvent(eventId, props, options);
+}
+
+/** Create a reusable typed tracker for a configured special event (e.g. "image_scanning") */
+export function createEventTracker<
+  TProps extends Record<string, unknown> = Record<string, unknown>,
+>(
+  eventId: string,
+  defaultProps?: Partial<TProps>,
+  defaultOptions?: TrackEventOptions,
+): SpecialEventTracker<TProps> {
+  const normalized =
+    typeof eventId === "string" ? eventId.trim().slice(0, 160) : "";
+
+  const tracker = ((props?: TProps, options?: TrackEventOptions) => {
+    const mergedProps =
+      defaultProps || props
+        ? { ...(defaultProps ?? {}), ...(props ?? {}) }
+        : undefined;
+    const mergedOptions =
+      defaultOptions || options
+        ? { ...(defaultOptions ?? {}), ...(options ?? {}) }
+        : undefined;
+    trackEvent(normalized, mergedProps, mergedOptions);
+  }) as SpecialEventTracker<TProps>;
+
+  tracker.immediate = (props, options) => {
+    tracker(props, { ...(options ?? {}), immediate: true });
+  };
+
+  tracker.once = (props, options) => {
+    tracker(props, { ...(options ?? {}), oncePerSession: true });
+  };
+
+  Object.defineProperty(tracker, "eventName", {
+    value: normalized,
+    writable: false,
+    enumerable: true,
   });
+
+  return tracker;
 }
 
 /** Associate the current visitor with an authenticated user */
@@ -98,6 +228,7 @@ export function Analytics({
   trackForms = true,
   trackErrors = true,
   trackWebVitals = true,
+  trackSpecialAttributes = true,
   batchWindowMs = 2000,
   disabled = false,
 }: AnalyticsProps) {
@@ -131,6 +262,18 @@ export function Analytics({
 
     const getConfig = () => configRef.current;
     activeConfig = configRef.current;
+
+    if (pendingManualEvents.length > 0) {
+      const buffered = pendingManualEvents.splice(0, pendingManualEvents.length);
+      let shouldFlush = false;
+      for (const item of buffered) {
+        enqueueEvent(getConfig(), item.payload, item.immediate);
+        if (item.flush) shouldFlush = true;
+      }
+      if (shouldFlush) {
+        flushTelemetryQueue();
+      }
+    }
 
     let activeRoute: RouteSnapshot | null = null;
     const initialPath = window.location.pathname;
@@ -521,6 +664,34 @@ export function Analytics({
         });
       }
 
+      if (trackSpecialAttributes) {
+        const specialEl = target.closest("[data-pulse-event]");
+        if (specialEl && !(specialEl instanceof HTMLFormElement)) {
+          const special = extractDeclarativeSpecialEvent(specialEl);
+          if (special) {
+            emitCustomPayload(
+              {
+                eventType: "custom",
+                eventName: special.eventName,
+                clickTag,
+                clickText,
+                clickSelector,
+                clickHref: anchor?.getAttribute("href") ?? undefined,
+                clickX,
+                clickY,
+                clickXPct,
+                clickYPct,
+                props: special.props,
+              },
+              {
+                immediate: special.immediate,
+                oncePerSession: special.oncePerSession,
+              },
+            );
+          }
+        }
+      }
+
       // Rage Click detection
       if (trackFriction) {
         const now = Date.now();
@@ -613,7 +784,7 @@ export function Analytics({
       }
     };
 
-    if (trackClicks || trackFriction || trackOutbound) {
+    if (trackClicks || trackFriction || trackOutbound || trackSpecialAttributes) {
       document.addEventListener("click", handleClick, { capture: true });
     }
 
@@ -650,22 +821,42 @@ export function Analytics({
     };
 
     const handleFormSubmit = (event: SubmitEvent) => {
-      if (!trackForms) return;
+      if (!trackForms && !trackSpecialAttributes) return;
       const form = event.target;
       if (!(form instanceof HTMLFormElement)) return;
       const state = ensureFormState(form);
       state.submitted = true;
-      enqueueEvent(getConfig(), {
-        eventType: "form_submit",
-        eventName: state.formId,
-        formId: state.formId,
-        durationMs: Math.max(0, Date.now() - state.startedAt),
-        props: {
+      if (trackForms) {
+        enqueueEvent(getConfig(), {
+          eventType: "form_submit",
+          eventName: state.formId,
           formId: state.formId,
-          fieldsTouchedCount: state.fieldsTouched.size,
-          fieldCount: state.fieldCount,
-        },
-      });
+          durationMs: Math.max(0, Date.now() - state.startedAt),
+          props: {
+            formId: state.formId,
+            fieldsTouchedCount: state.fieldsTouched.size,
+            fieldCount: state.fieldCount,
+          },
+        });
+      }
+      if (trackSpecialAttributes && form.hasAttribute("data-pulse-event")) {
+        const special = extractDeclarativeSpecialEvent(form);
+        if (special) {
+          emitCustomPayload(
+            {
+              eventType: "custom",
+              eventName: special.eventName,
+              formId: state.formId,
+              durationMs: Math.max(0, Date.now() - state.startedAt),
+              props: special.props,
+            },
+            {
+              immediate: special.immediate,
+              oncePerSession: special.oncePerSession,
+            },
+          );
+        }
+      }
     };
 
     if (trackForms) {
@@ -675,6 +866,8 @@ export function Analytics({
       document.addEventListener("change", handleFormInteraction, {
         capture: true,
       });
+    }
+    if (trackForms || trackSpecialAttributes) {
       document.addEventListener("submit", handleFormSubmit, {
         capture: true,
       });
@@ -793,7 +986,7 @@ export function Analytics({
         window.removeEventListener("pagehide", handlePageHide);
         document.removeEventListener("visibilitychange", handleVisibilityChange);
       }
-      if (trackClicks || trackFriction || trackOutbound) {
+      if (trackClicks || trackFriction || trackOutbound || trackSpecialAttributes) {
         document.removeEventListener("click", handleClick, { capture: true });
       }
       if (trackForms) {
@@ -803,6 +996,8 @@ export function Analytics({
         document.removeEventListener("change", handleFormInteraction, {
           capture: true,
         });
+      }
+      if (trackForms || trackSpecialAttributes) {
         document.removeEventListener("submit", handleFormSubmit, {
           capture: true,
         });
@@ -827,6 +1022,7 @@ export function Analytics({
     trackForms,
     trackErrors,
     trackWebVitals,
+    trackSpecialAttributes,
   ]);
 
   return null;

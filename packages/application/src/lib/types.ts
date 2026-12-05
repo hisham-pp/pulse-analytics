@@ -26,6 +26,7 @@ export interface AnalyticsFilters {
   referrer: string;
   utmSource: string;
   eventType: string;
+  eventName?: string;
   visitorType: VisitorKindFilter;
   propKey: string;
   propValue: string;
@@ -237,11 +238,29 @@ export interface OutboundSummaryItem {
   uniqueVisitors: number;
 }
 
+export interface SpecialEventDefinition {
+  id: string;
+  app_id: string;
+  event_key: string;
+  name: string;
+  description: string | null;
+  icon: string;
+  color: string;
+  category: string;
+  is_goal: boolean;
+  expected_props: string[];
+  created_at: string;
+  updated_at: string;
+}
+
 export interface CustomEventSummaryItem {
   eventName: string;
   count: number;
   uniqueVisitors: number;
+  sessions: number;
   sampleProps: Record<string, unknown>;
+  propKeys: string[];
+  topPaths: Array<{ path: string; count: number }>;
   lastSeen: string;
 }
 
@@ -319,6 +338,7 @@ export interface TimeSeriesPoint {
   visitors: number;
   clicks: number;
   errors: number;
+  customEvents: number;
 }
 
 export interface FilterFacets {
@@ -371,9 +391,21 @@ export interface DashboardSummary {
   forms: FormSummaryItem[];
   outboundAndDownloads: OutboundSummaryItem[];
   customEvents: CustomEventSummaryItem[];
+  totalCustomEvents: number;
+  uniqueCustomVisitors: number;
+  goalConversionSessions: number;
+  goalConversionRate: number;
   users: UserSummaryItem[];
   recentEvents: AnalyticsEventRow[];
   facets: FilterFacets;
+}
+
+export interface PaginatedEventsResponse {
+  events: AnalyticsEventRow[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
 }
 
 export interface JourneySession extends AnalyticsSessionRow {

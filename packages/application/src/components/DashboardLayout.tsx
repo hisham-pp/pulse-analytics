@@ -75,6 +75,7 @@ export function DashboardLayoutClient({
   const utmSource = searchParams.get("utmSource");
   const pathFilter = searchParams.get("path");
   const referrer = searchParams.get("referrer");
+  const eventNameFilter = searchParams.get("eventName");
 
   const filters = useMemo<FilterState>(
     () => ({
@@ -85,8 +86,9 @@ export function DashboardLayoutClient({
       utmSource,
       path: pathFilter,
       referrer,
+      eventName: eventNameFilter,
     }),
-    [country, browser, os, device, utmSource, pathFilter, referrer],
+    [country, browser, os, device, utmSource, pathFilter, referrer, eventNameFilter],
   );
 
   const drawerVisitor = searchParams.get("visitor");
@@ -128,6 +130,7 @@ export function DashboardLayoutClient({
         params.delete("utmSource");
         params.delete("path");
         params.delete("referrer");
+        params.delete("eventName");
       });
     },
     [replaceParams],
@@ -157,6 +160,7 @@ export function DashboardLayoutClient({
           ["utmSource", nextFilters.utmSource],
           ["path", nextFilters.path],
           ["referrer", nextFilters.referrer],
+          ["eventName", nextFilters.eventName ?? null],
         ];
         for (const [key, value] of entries) {
           if (value) {
@@ -240,6 +244,7 @@ export function DashboardLayoutClient({
             | "overview"
             | "behavior"
             | "clicks"
+            | "special-events"
             | "friction"
             | "heatmap"
             | "funnel"
@@ -362,6 +367,7 @@ export function DashboardLayoutClient({
                   utmSource: filters.utmSource,
                   path: filters.path,
                   referrer: filters.referrer,
+                  eventName: filters.eventName,
                 }).unwrap();
               }}
             />
