@@ -518,14 +518,35 @@ export function buildDashboardSummary({
     return entry;
   };
 
+  const formatBucket = (timestamp: string): string => {
+    if (hourly) {
+      // For 24h view, format as "HH:MM" (hourly buckets)
+      const date = new Date(timestamp);
+      const hours = date.getHours().toString().padStart(2, '0');
+      return `${hours}:00`;
+    } else {
+      // For longer ranges, format as "MMM DD" (daily buckets)
+      const date = new Date(timestamp);
+      return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    }
+  };
+
+  const getBucketKey = (timestamp: string): string => {
+    if (hourly) {
+      // Bucket by hour: "YYYY-MM-DDTHH"
+      return timestamp.slice(0, 13);
+    } else {
+      // Bucket by day: "YYYY-MM-DD"
+      return timestamp.slice(0, 10);
+    }
+  };
+
   for (const ev of filteredEvents) {
     visitors.add(ev.visitor_id);
     sessions.add(ev.session_id);
     if (ev.user_id) identified.add(ev.user_id);
 
-    const bucket = hourly
-      ? ev.created_at.slice(0, 13) + ":00"
-      : ev.created_at.slice(0, 10);
+    const bucket = getBucketKey(ev.created_at);
     let tsEntry = tsMap.get(bucket);
     if (!tsEntry) {
       tsEntry = { pageviews: 0, visitors: new Set(), clicks: 0, errors: 0 };
@@ -910,8 +931,8 @@ export function buildDashboardSummary({
 
   const timeseries: TimeSeriesPoint[] = Array.from(tsMap.entries())
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([bucket, val]) => ({
-      bucket,
+    .map(([bucketKey, val]) => ({
+      bucket: formatBucket(bucketKey + (hourly ? ':00:00' : 'T00:00:00')),
       pageviews: val.pageviews,
       visitors: val.visitors.size,
       clicks: val.clicks,
