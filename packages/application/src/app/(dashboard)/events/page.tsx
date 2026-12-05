@@ -1,7 +1,7 @@
 "use client";
 
 import { useDashboardSummary } from "@/hooks/useDashboardContext";
-import { CountryFlag } from "@/components/AnalyticsIcons";
+import { BrowserIcon, CountryFlag } from "@/components/AnalyticsIcons";
 
 export default function EventsPage() {
   const {
@@ -85,7 +85,7 @@ export default function EventsPage() {
                     <CountryFlag country={ev.country} />
                   </td>
                   <td className="py-2.5 pr-4 text-zinc-300">
-                    {ev.browser || "Unknown"}
+                    <BrowserIcon browser={ev.browser} showName />
                   </td>
                   <td className="max-w-[140px] truncate py-2.5 font-mono text-zinc-400">
                     {ev.user_email || ev.user_id || ev.visitor_id}

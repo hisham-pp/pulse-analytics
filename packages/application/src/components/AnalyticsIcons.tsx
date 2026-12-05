@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Compass, Globe } from "lucide-react";
+import { CoreIconify } from "@/components/core/CoreIconify";
+import {
+  formatCountryName,
+  resolveWebsiteIcon,
+} from "@/components/core/iconMappings";
 
-const regionNames =
-  typeof Intl !== "undefined" && typeof Intl.DisplayNames === "function"
-    ? new Intl.DisplayNames(["en"], { type: "region" })
-    : null;
+export { formatCountryName };
 
 const ANDROID_PACKAGE_PREFIXES = [
   "com.android.",
@@ -15,34 +16,6 @@ const ANDROID_PACKAGE_PREFIXES = [
   "com.sec.android.",
   "org.mozilla.",
 ];
-
-export function formatCountryName(country: string | null | undefined): string {
-  const trimmed = country?.trim();
-  if (!trimmed || trimmed.toLowerCase() === "unknown") {
-    return "Unknown";
-  }
-
-  const upper = trimmed.toUpperCase();
-  if (/^[A-Z]{2}$/.test(upper) && upper !== "XX" && upper !== "T1") {
-    try {
-      return regionNames?.of(upper) || upper;
-    } catch {
-      return upper;
-    }
-  }
-
-  return trimmed;
-}
-
-function getIsoCountryCode(country: string | null | undefined): string | null {
-  const trimmed = country?.trim();
-  if (!trimmed) return null;
-  const upper = trimmed.toUpperCase();
-  if (/^[A-Z]{2}$/.test(upper) && upper !== "XX" && upper !== "T1") {
-    return upper.toLowerCase();
-  }
-  return null;
-}
 
 function isFetchableDomain(domain: string): boolean {
   const clean = domain.trim().toLowerCase();
@@ -63,33 +36,27 @@ function isFetchableDomain(domain: string): boolean {
   return !ANDROID_PACKAGE_PREFIXES.some((prefix) => clean.startsWith(prefix));
 }
 
-export function SiteFavicon({
-  domain,
-  className = "h-4 w-4",
-}: {
-  domain: string;
-  className?: string;
-}) {
+export function SiteFavicon({ domain }: { domain: string }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const trimmed = domain.trim();
+  const mapped = resolveWebsiteIcon(domain);
 
-  if (trimmed === "Direct / None") {
+  if (mapped) {
     return (
-      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-zinc-800/80 text-zinc-400">
-        <Compass className={className} />
+      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-zinc-800/80">
+        <CoreIconify icon={mapped.icon} color={mapped.color} size={15} />
       </span>
     );
   }
 
-  const cleanDomain = trimmed.replace(/^www\./i, "");
+  const cleanDomain = domain.trim().replace(/^www\./i, "");
   const faviconUrl = isFetchableDomain(cleanDomain)
     ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(cleanDomain)}&sz=64`
     : null;
 
   if (!faviconUrl || failedSrc === faviconUrl) {
     return (
-      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-zinc-800/80 text-zinc-400">
-        <Globe className={className} />
+      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-zinc-800/80">
+        <CoreIconify category="website" value={domain} size={14} />
       </span>
     );
   }
@@ -116,29 +83,63 @@ export function CountryFlag({
   country: string | null | undefined;
   showName?: boolean;
 }) {
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const code = getIsoCountryCode(country);
   const label = formatCountryName(country);
-  const flagUrl = code ? `https://flagcdn.com/w40/${code}.png` : null;
 
   return (
     <span className="inline-flex min-w-0 items-center gap-2">
-      {flagUrl && failedSrc !== flagUrl ? (
-        <Image
-          src={flagUrl}
-          alt=""
-          width={20}
-          height={14}
-          unoptimized
-          onError={() => setFailedSrc(flagUrl)}
-          className="h-3.5 w-5 shrink-0 rounded-[2px] border border-zinc-700/60 object-cover"
-        />
-      ) : (
-        <span className="flex h-3.5 w-5 shrink-0 items-center justify-center text-zinc-400">
-          <Globe className="h-3.5 w-3.5" />
-        </span>
-      )}
+      <CoreIconify category="country" value={country} size={16} />
       {showName && <span className="truncate">{label}</span>}
+    </span>
+  );
+}
+
+export function BrowserIcon({
+  browser,
+  showName = false,
+}: {
+  browser: string | null | undefined;
+  showName?: boolean;
+}) {
+  const label = browser?.trim() || "Unknown";
+
+  return (
+    <span className="inline-flex min-w-0 items-center gap-2">
+      <CoreIconify category="browser" value={label} size={16} />
+      {showName && <span className="truncate">{label}</span>}
+    </span>
+  );
+}
+
+export function OsIcon({
+  os,
+  showName = false,
+}: {
+  os: string | null | undefined;
+  showName?: boolean;
+}) {
+  const label = os?.trim() || "Unknown";
+
+  return (
+    <span className="inline-flex min-w-0 items-center gap-2">
+      <CoreIconify category="os" value={label} size={16} />
+      {showName && <span className="truncate">{label}</span>}
+    </span>
+  );
+}
+
+export function DeviceIcon({
+  device,
+  showName = false,
+}: {
+  device: string | null | undefined;
+  showName?: boolean;
+}) {
+  const label = device?.trim() || "desktop";
+
+  return (
+    <span className="inline-flex min-w-0 items-center gap-2">
+      <CoreIconify category="device" value={label} size={15} />
+      {showName && <span className="truncate capitalize">{label}</span>}
     </span>
   );
 }

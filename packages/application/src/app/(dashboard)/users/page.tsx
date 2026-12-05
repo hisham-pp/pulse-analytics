@@ -2,7 +2,12 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useDashboardSummary } from "@/hooks/useDashboardContext";
-import { CountryFlag } from "@/components/AnalyticsIcons";
+import {
+  BrowserIcon,
+  CountryFlag,
+  DeviceIcon,
+  OsIcon,
+} from "@/components/AnalyticsIcons";
 
 export default function UsersPage() {
   const router = useRouter();
@@ -75,10 +80,14 @@ export default function UsersPage() {
                     <CountryFlag country={u.country} />
                   </td>
                   <td className="py-2.5 pr-4 text-zinc-300">
-                    {u.browser || "Unknown"} / {u.os || "Unknown"}
+                    <span className="inline-flex items-center gap-2">
+                      <BrowserIcon browser={u.browser} showName />
+                      <span className="text-zinc-600">/</span>
+                      <OsIcon os={u.os} showName />
+                    </span>
                   </td>
                   <td className="py-2.5 pr-4 capitalize text-zinc-400">
-                    {u.deviceType || "desktop"}
+                    <DeviceIcon device={u.deviceType} showName />
                   </td>
                   <td className="py-2.5 pr-4 text-right tabular-nums text-white">
                     {u.pageviews}

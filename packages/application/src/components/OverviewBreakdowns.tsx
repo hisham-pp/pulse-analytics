@@ -1,9 +1,38 @@
 "use client";
 
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { Tag } from "lucide-react";
 import type { BreakdownItem, UtmAttributionItem } from "@/lib/types";
-import { CountryFlag, SiteFavicon } from "@/components/AnalyticsIcons";
+import {
+  BrowserIcon,
+  CountryFlag,
+  DeviceIcon,
+  OsIcon,
+  SiteFavicon,
+} from "@/components/AnalyticsIcons";
+import { CoreIconify } from "@/components/core/CoreIconify";
+import { resolveWebsiteIcon } from "@/components/core/iconMappings";
+
+export type BreakdownKind =
+  | "default"
+  | "country"
+  | "browser"
+  | "os"
+  | "device";
+
+function renderBreakdownLabel(label: string, kind: BreakdownKind) {
+  switch (kind) {
+    case "country":
+      return <CountryFlag country={label} />;
+    case "browser":
+      return <BrowserIcon browser={label} showName />;
+    case "os":
+      return <OsIcon os={label} showName />;
+    case "device":
+      return <DeviceIcon device={label} showName />;
+    default:
+      return label;
+  }
+}
 
 export function BreakdownCard({
   title,
@@ -14,7 +43,7 @@ export function BreakdownCard({
   title: string;
   items: BreakdownItem[];
   emptyLabel?: string;
-  kind?: "default" | "country";
+  kind?: BreakdownKind;
 }) {
   const max = items.reduce((acc, item) => Math.max(acc, item.count), 1);
 
@@ -38,11 +67,7 @@ export function BreakdownCard({
                 />
                 <div className="relative flex items-center justify-between px-3 py-1.5 text-xs">
                   <span className="min-w-0 truncate pr-3 font-medium text-zinc-200">
-                    {kind === "country" ? (
-                      <CountryFlag country={item.label} />
-                    ) : (
-                      item.label
-                    )}
+                    {renderBreakdownLabel(item.label, kind)}
                   </span>
                   <span className="shrink-0 tabular-nums text-zinc-400">
                     <strong className="font-semibold text-zinc-100">
@@ -257,8 +282,23 @@ export function ReferrersCard({
                   />
                   <div className="relative flex items-center justify-between px-3 py-1.5 text-xs">
                     <span className="flex min-w-0 items-center gap-2 pr-3">
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-zinc-800/80 text-indigo-400">
-                        <Tag className="h-3.5 w-3.5" />
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-zinc-800/80">
+                        {(() => {
+                          const mappedSource = resolveWebsiteIcon(item.source);
+                          return mappedSource ? (
+                            <CoreIconify
+                              icon={mappedSource.icon}
+                              color={mappedSource.color}
+                              size={14}
+                            />
+                          ) : (
+                            <CoreIconify
+                              icon="lucide:tag"
+                              color="#818cf8"
+                              size={14}
+                            />
+                          );
+                        })()}
                       </span>
                       <span className="truncate font-medium text-zinc-200">
                         {item.source}

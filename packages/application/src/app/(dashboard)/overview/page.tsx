@@ -179,12 +179,21 @@ export default function OverviewPage() {
           items={summary?.countries ?? []}
           kind="country"
         />
-        <BreakdownCard title="Browsers" items={summary?.browsers ?? []} />
+        <BreakdownCard
+          title="Browsers"
+          items={summary?.browsers ?? []}
+          kind="browser"
+        />
         <BreakdownCard
           title="Operating Systems"
           items={summary?.operatingSystems ?? []}
+          kind="os"
         />
-        <BreakdownCard title="Devices" items={summary?.devices ?? []} />
+        <BreakdownCard
+          title="Devices"
+          items={summary?.devices ?? []}
+          kind="device"
+        />
         <ReferrersCard
           referrers={summary?.referrers ?? []}
           utmAttribution={summary?.utmAttribution ?? []}

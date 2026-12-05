@@ -38,7 +38,12 @@ import { FunnelBuilder } from "@/components/FunnelBuilder";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { CoreAutocomplete } from "@/components/core/CoreAutocomplete";
 import { BreakdownCard, ReferrersCard } from "@/components/OverviewBreakdowns";
-import { CountryFlag } from "@/components/AnalyticsIcons";
+import {
+  BrowserIcon,
+  CountryFlag,
+  DeviceIcon,
+  OsIcon,
+} from "@/components/AnalyticsIcons";
 import { useAppDispatch } from "@/store/hooks";
 import {
   analyticsApi,
@@ -475,12 +480,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                     items={summary?.countries ?? []}
                     kind="country"
                   />
-                  <BreakdownCard title="Browsers" items={summary?.browsers ?? []} />
+                  <BreakdownCard
+                    title="Browsers"
+                    items={summary?.browsers ?? []}
+                    kind="browser"
+                  />
                   <BreakdownCard
                     title="Operating Systems"
                     items={summary?.operatingSystems ?? []}
+                    kind="os"
                   />
-                  <BreakdownCard title="Devices" items={summary?.devices ?? []} />
+                  <BreakdownCard
+                    title="Devices"
+                    items={summary?.devices ?? []}
+                    kind="device"
+                  />
                   <ReferrersCard
                     referrers={summary?.referrers ?? []}
                     utmAttribution={summary?.utmAttribution ?? []}
@@ -614,10 +628,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                               <CountryFlag country={u.country} />
                             </td>
                             <td className="py-2.5 pr-4 text-zinc-300">
-                              {u.browser || "Unknown"} / {u.os || "Unknown"}
+                              <span className="inline-flex items-center gap-2">
+                                <BrowserIcon browser={u.browser} showName />
+                                <span className="text-zinc-600">/</span>
+                                <OsIcon os={u.os} showName />
+                              </span>
                             </td>
                             <td className="py-2.5 pr-4 capitalize text-zinc-400">
-                              {u.deviceType || "desktop"}
+                              <DeviceIcon device={u.deviceType} showName />
                             </td>
                             <td className="py-2.5 pr-4 text-right tabular-nums text-white">
                               {u.pageviews}
@@ -705,7 +723,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                               <CountryFlag country={ev.country} />
                             </td>
                             <td className="py-2.5 pr-4 text-zinc-300">
-                              {ev.browser || "Unknown"}
+                              <BrowserIcon browser={ev.browser} showName />
                             </td>
                             <td className="max-w-[140px] truncate py-2.5 font-mono text-zinc-400">
                               {ev.user_email || ev.user_id || ev.visitor_id}
