@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, MousePointer2, ExternalLink } from "lucide-react";
+import { AlertTriangle, MousePointer2 } from "lucide-react";
 
 interface FrictionItem {
   signal: "rage_click" | "dead_click";

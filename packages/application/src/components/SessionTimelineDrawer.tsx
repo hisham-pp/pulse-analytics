@@ -159,7 +159,7 @@ export function SessionTimelineDrawer({
               {/* Vertical timeline line */}
               <div className="absolute left-[13px] top-0 bottom-0 w-px bg-zinc-800" />
 
-              {events.map((event, idx) => (
+              {events.map((event) => (
                 <div key={event.id} className="relative flex gap-4">
                   {/* Icon */}
                   <div className="relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-zinc-800 bg-zinc-950">

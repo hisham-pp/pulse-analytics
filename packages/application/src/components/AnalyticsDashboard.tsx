@@ -7,7 +7,6 @@ import {
   BarChart3,
   Check,
   Clock,
-  Code2,
   Copy,
   Globe,
   LogOut,
@@ -18,10 +17,6 @@ import {
   Trash2,
   Users,
   X,
-  TrendingUp,
-  AlertTriangle,
-  Flame,
-  Filter as FilterIcon,
 } from "lucide-react";
 import {
   Area,
@@ -132,12 +127,11 @@ export default function AnalyticsDashboard({ initialApps, userEmail }: Props) {
   
   // Filter and Drawer state
   const [filters, setFilters] = useState<FilterState>({
-    dateRange: { from: "", to: "" },
-    country: "",
-    browser: "",
-    os: "",
-    device: "",
-    path: "",
+    country: null,
+    browser: null,
+    device: null,
+    utmSource: null,
+    path: null,
   });
   const [drawerVisitor, setDrawerVisitor] = useState<string | null>(null);
   const [drawerSession, setDrawerSession] = useState<string | null>(null);
@@ -353,19 +347,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Global Filters (shown when app is selected) */}
         {apps.length > 0 && selectedApp && (
           <GlobalFilters
+            appId={selectedAppId}
+            range={range}
             filters={filters}
             onFiltersChange={setFilters}
-            onExport={async () => {
+            onExport={async (format) => {
               const params = new URLSearchParams({
                 appId: selectedAppId,
                 range,
+                format,
                 ...Object.fromEntries(
-                  Object.entries(filters).filter(([_, v]) => {
-                    if (typeof v === "object" && v !== null) {
-                      return v.from || v.to;
-                    }
-                    return v;
-                  })
+                  Object.entries(filters).filter(([, v]) => v !== null)
                 ),
               });
               window.open(`/api/analytics/export?${params.toString()}`, "_blank");
@@ -948,6 +940,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <SessionTimelineDrawer
         visitorId={drawerVisitor}
         sessionId={drawerSession}
+        appId={selectedAppId}
         onClose={() => {
           setDrawerVisitor(null);
           setDrawerSession(null);
