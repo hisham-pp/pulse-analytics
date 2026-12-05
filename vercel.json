@@ -11,5 +11,6 @@
       "src": "/(.*)",
       "dest": "packages/application/$1"
     }
-  ]
+  ],
+  "installCommand": "pnpm install --frozen-lockfile --filter=pulse-analytics --filter=@hisham-pp/pulse-analytics-sdk"
 }
