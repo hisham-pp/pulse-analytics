@@ -458,16 +458,18 @@ export function BreakdownCard({
 
   return (
     <>
-      <section className="group/card relative flex flex-col rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 pb-10">
+      <section className="group/card relative flex h-full min-h-[340px] flex-col rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 pb-10">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-sm font-semibold text-zinc-200">{title}</h3>
           <span className="text-xs text-zinc-500">Events / Visitors</span>
         </div>
 
         {visibleRows.length === 0 ? (
-          <p className="py-6 text-center text-xs text-zinc-500">{emptyLabel}</p>
+          <p className="flex flex-1 items-center justify-center text-center text-xs text-zinc-500">
+            {emptyLabel}
+          </p>
         ) : (
-          <div className="relative">
+          <div className="relative flex-1">
             <ul className="space-y-2">
               {visibleRows.map((row) => {
                 const pct = Math.max(
@@ -693,7 +695,7 @@ export function ReferrersCard({
 
   return (
     <>
-      <section className="group/card relative flex flex-col rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 pb-10">
+      <section className="group/card relative flex h-full min-h-[340px] flex-col rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 pb-10">
         <div className="mb-4 flex items-center justify-between border-b border-zinc-800/80">
           <div
             role="tablist"
@@ -744,13 +746,14 @@ export function ReferrersCard({
           role="tabpanel"
           aria-labelledby={refTabId}
           hidden={activeTab !== "referrers"}
+          className={activeTab === "referrers" ? "flex flex-1 flex-col" : undefined}
         >
           {visibleReferrers.length === 0 ? (
-            <p className="py-6 text-center text-xs text-zinc-500">
+            <p className="flex flex-1 items-center justify-center text-center text-xs text-zinc-500">
               No referrers recorded yet.
             </p>
           ) : (
-            <div className="relative">
+            <div className="relative flex-1">
               <ul className="space-y-2">
                 {visibleReferrers.map((row) => {
                   const pct = Math.max(
@@ -811,13 +814,14 @@ export function ReferrersCard({
           role="tabpanel"
           aria-labelledby={utmTabId}
           hidden={activeTab !== "utm"}
+          className={activeTab === "utm" ? "flex flex-1 flex-col" : undefined}
         >
           {visibleUtm.length === 0 ? (
-            <p className="py-6 text-center text-xs text-zinc-500">
+            <p className="flex flex-1 items-center justify-center text-center text-xs text-zinc-500">
               No UTM parameters recorded yet.
             </p>
           ) : (
-            <div className="relative">
+            <div className="relative flex-1">
               <ul className="space-y-2">
                 {visibleUtm.map((row) => {
                   const pct = Math.max(
