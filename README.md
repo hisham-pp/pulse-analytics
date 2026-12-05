@@ -2,6 +2,13 @@
 
 Self-hosted, multi-application web & click analytics dashboard built with **Next.js App Router**, **Supabase** (Auth + Postgres), and **Tailwind CSS**, designed for standalone deployment on **Vercel**.
 
+## Monorepo Structure
+
+This project is organized as a monorepo with two packages:
+
+- **`packages/application/`** - The Next.js dashboard application for viewing analytics
+- **`packages/sdk/`** - The client-side SDK for tracking events in your applications
+
 ## Features
 
 - **Multi-App Support**: Register multiple applications (e.g. `gi-helper`, marketing sites, tools) under one dashboard.
@@ -17,21 +24,29 @@ Self-hosted, multi-application web & click analytics dashboard built with **Next
 
 ## Setup
 
-1. Run the SQL migrations in `supabase/migrations/` (`20261205000001_init_analytics.sql` and `20261205000002_auto_delete_90_days.sql`) on your Supabase project.
-2. Copy `.env.example` to `.env.local` and set:
+### Application (Dashboard)
+
+1. Navigate to `packages/application/`
+2. Run the SQL migrations in `supabase/migrations/` on your Supabase project
+3. Copy `.env.example` to `.env.local` and set:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY`
-3. Deploy to Vercel as a separate project and add the same environment variables.
-4. Install [`pulse-analytics-sdk`](https://github.com/hisham-pp/pulse-analytics-sdk) in any React / Next.js app:
-   ```bash
-   pnpm add github:hisham-pp/pulse-analytics-sdk
-   ```
+4. Install dependencies: `pnpm install`
+5. Run locally: `pnpm dev`
+6. Deploy to Vercel and add the same environment variables
+
+### SDK
+
+1. Navigate to `packages/sdk/`
+2. Install dependencies: `pnpm install`
+3. Build: `pnpm build`
+4. Use in your applications:
    ```tsx
    import { Analytics } from "pulse-analytics-sdk";
 
    <Analytics
-     appId="gi-helper"
+     appId="your-app-id"
      endpoint="https://your-analytics-deployment.vercel.app/api/collect"
    />
    ```

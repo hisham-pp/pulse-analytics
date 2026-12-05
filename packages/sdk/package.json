@@ -1,0 +1,23 @@
+{
+  "name": "pulse-analytics-sdk",
+  "version": "0.1.0",
+  "description": "Client-side SDK for Pulse Analytics - track pageviews, clicks, and custom events",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch"
+  },
+  "keywords": [
+    "analytics",
+    "tracking",
+    "telemetry"
+  ],
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.6",
+    "typescript": "^5.8.3"
+  }
+}

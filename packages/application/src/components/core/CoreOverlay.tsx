@@ -1,0 +1,153 @@
+"use client";
+
+import type { ReactNode } from "react";
+import Box from "@mui/material/Box";
+import Dialog from "@mui/material/Dialog";
+import DialogActions from "@mui/material/DialogActions";
+import DialogContent from "@mui/material/DialogContent";
+import DialogTitle from "@mui/material/DialogTitle";
+import Drawer from "@mui/material/Drawer";
+import Stack from "@mui/material/Stack";
+import { CoreIconButton } from "./CoreButton";
+import { CoreText } from "./CoreTypography";
+
+export function CoreDialog({
+  open,
+  onClose,
+  title,
+  subtitle,
+  children,
+  actions,
+  maxWidth = "sm",
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  subtitle?: string;
+  children: ReactNode;
+  actions?: ReactNode;
+  maxWidth?: "xs" | "sm" | "md" | "lg";
+}) {
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      maxWidth={maxWidth}
+      fullWidth
+      aria-labelledby="core-dialog-title"
+    >
+      <DialogTitle
+        id="core-dialog-title"
+        sx={{
+          display: "flex",
+          alignItems: "flex-start",
+          justifyContent: "space-between",
+          gap: 2,
+          pb: 1.5,
+        }}
+      >
+        <Box>
+          <CoreText variant="subtitle1" component="span" sx={{ display: "block" }}>
+            {title}
+          </CoreText>
+          {subtitle ? (
+            <CoreText
+              variant="caption"
+              tone="secondary"
+              sx={{ display: "block", mt: 0.25 }}
+            >
+              {subtitle}
+            </CoreText>
+          ) : null}
+        </Box>
+        <CoreIconButton
+          icon="close"
+          size="small"
+          aria-label="Close dialog"
+          onClick={onClose}
+        />
+      </DialogTitle>
+      <DialogContent dividers>{children}</DialogContent>
+      {actions ? (
+        <DialogActions sx={{ px: 3, py: 2 }}>{actions}</DialogActions>
+      ) : null}
+    </Dialog>
+  );
+}
+
+export function CoreDrawer({
+  open,
+  onClose,
+  title,
+  subtitle,
+  anchor = "right",
+  width = 640,
+  headerAction,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  subtitle?: string;
+  anchor?: "left" | "right";
+  width?: number | string;
+  headerAction?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <Drawer
+      anchor={anchor}
+      open={open}
+      onClose={onClose}
+      slotProps={{
+        paper: {
+          sx: {
+            width: { xs: "100%", sm: width },
+            maxWidth: "100vw",
+            display: "flex",
+            flexDirection: "column",
+          },
+        },
+      }}
+    >
+      <Stack
+        direction="row"
+        spacing={2}
+        sx={{
+          alignItems: "center",
+          justifyContent: "space-between",
+          px: 2.5,
+          py: 2,
+          borderBottom: "1px solid rgba(148, 163, 184, 0.14)",
+          flexShrink: 0,
+        }}
+      >
+        <Box sx={{ minWidth: 0, flexGrow: 1 }}>
+          <CoreText variant="subtitle1" truncate>
+            {title}
+          </CoreText>
+          {subtitle ? (
+            <CoreText
+              variant="caption"
+              tone="secondary"
+              truncate
+              sx={{ display: "block" }}
+            >
+              {subtitle}
+            </CoreText>
+          ) : null}
+        </Box>
+        <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexShrink: 0 }}>
+          {headerAction}
+          <CoreIconButton
+            icon="close"
+            size="small"
+            aria-label="Close drawer"
+            onClick={onClose}
+          />
+        </Stack>
+      </Stack>
+      <Box sx={{ p: 2.5, overflowY: "auto", flexGrow: 1 }}>{children}</Box>
+    </Drawer>
+  );
+}

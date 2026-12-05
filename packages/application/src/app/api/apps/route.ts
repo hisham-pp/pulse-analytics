@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
       name,
       slug,
       allowed_origins: Array.isArray(body.allowedOrigins)
-        ? body.allowedOrigins.filter(Boolean)
+        ? body.allowedOrigins.map((s) => s.trim()).filter(Boolean)
         : [],
     })
     .select()
@@ -70,6 +70,57 @@ export async function POST(request: NextRequest) {
   }
 
   return NextResponse.json({ app: data }, { status: 201 });
+}
+
+export async function PATCH(request: NextRequest) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const body = (await request.json()) as {
+    id?: string;
+    name?: string;
+    allowedOrigins?: string[];
+  };
+
+  if (!body.id) {
+    return NextResponse.json({ error: "Missing id" }, { status: 400 });
+  }
+
+  const updates: Record<string, unknown> = {};
+  if (typeof body.name === "string" && body.name.trim()) {
+    updates.name = body.name.trim();
+  }
+  if (Array.isArray(body.allowedOrigins)) {
+    updates.allowed_origins = body.allowedOrigins
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+
+  if (Object.keys(updates).length === 0) {
+    return NextResponse.json(
+      { error: "No valid fields to update" },
+      { status: 400 },
+    );
+  }
+
+  const { data, error } = await supabase
+    .from("analytics_apps")
+    .update(updates)
+    .eq("id", body.id)
+    .select()
+    .single();
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 400 });
+  }
+
+  return NextResponse.json({ app: data });
 }
 
 export async function DELETE(request: NextRequest) {
