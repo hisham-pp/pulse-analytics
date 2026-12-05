@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { DashboardLayout } from "@/components/DashboardLayout";
+import { DashboardLayoutClient } from "@/components/DashboardLayout";
 import type { AnalyticsApp } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -25,11 +25,11 @@ export default async function Layout({
     .order("created_at", { ascending: false });
 
   return (
-    <DashboardLayout
+    <DashboardLayoutClient
       apps={(apps ?? []) as AnalyticsApp[]}
       userEmail={user.email ?? "User"}
     >
       {children}
-    </DashboardLayout>
+    </DashboardLayoutClient>
   );
 }

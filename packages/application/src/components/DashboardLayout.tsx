@@ -25,7 +25,7 @@ interface Props {
 
 type TimeRange = "24h" | "7d" | "30d" | "90d";
 
-export function DashboardLayout({ apps: initialApps, userEmail, children }: Props) {
+export function DashboardLayoutClient({ apps: initialApps, userEmail, children }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -383,3 +383,6 @@ export function DashboardLayout({ apps: initialApps, userEmail, children }: Prop
     </div>
   );
 }
+
+// Re-export with original name for backward compatibility
+export { DashboardLayoutClient as DashboardLayout };
