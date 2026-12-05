@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Plus, Trash2, Play, TrendingDown } from "lucide-react";
 import type { FunnelStepResult, TimeRange } from "@/lib/types";
+import { CoreAutocomplete } from "@/components/core/CoreAutocomplete";
 import { useRunFunnelAnalysisMutation } from "@/store/services/analyticsApi";
 
 interface FunnelStep {
@@ -11,6 +12,17 @@ interface FunnelStep {
   matchType: "path" | "event" | "click";
   value: string;
 }
+
+interface MatchTypeOption {
+  value: FunnelStep["matchType"];
+  label: string;
+}
+
+const MATCH_TYPE_OPTIONS: MatchTypeOption[] = [
+  { value: "path", label: "Page Path" },
+  { value: "event", label: "Event Name" },
+  { value: "click", label: "Click Text/Selector" },
+];
 
 interface Props {
   appId: string;
@@ -108,19 +120,29 @@ export function FunnelBuilder({ appId, range, onRun }: Props) {
                 />
 
                 <div className="grid gap-2 sm:grid-cols-2">
-                  <select
-                    value={step.matchType}
-                    onChange={(e) =>
-                      updateStep(step.id, {
-                        matchType: e.target.value as FunnelStep["matchType"],
-                      })
+                  <CoreAutocomplete
+                    value={
+                      MATCH_TYPE_OPTIONS.find(
+                        (opt) => opt.value === step.matchType,
+                      ) || MATCH_TYPE_OPTIONS[0]
                     }
-                    className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-200"
-                  >
-                    <option value="path">Page Path</option>
-                    <option value="event">Event Name</option>
-                    <option value="click">Click Text/Selector</option>
-                  </select>
+                    onChange={(_, newValue) => {
+                      if (newValue) {
+                        updateStep(step.id, {
+                          matchType: newValue.value,
+                        });
+                      }
+                    }}
+                    options={MATCH_TYPE_OPTIONS}
+                    getOptionLabel={(option) =>
+                      typeof option === "string" ? option : option.label
+                    }
+                    isOptionEqualToValue={(option, val) =>
+                      option.value === val.value
+                    }
+                    disableClearable
+                    placeholder="Match type"
+                  />
 
                   <input
                     type="text"

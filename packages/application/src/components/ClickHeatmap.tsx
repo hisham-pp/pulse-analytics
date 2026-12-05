@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CoreAutocomplete } from "@/components/core/CoreAutocomplete";
 
 interface HeatmapPoint {
   xPct: number;
@@ -38,39 +39,33 @@ export function ClickHeatmap({
   return (
     <div className="space-y-4">
       {/* Filters */}
-      <div className="flex flex-wrap gap-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-        <div>
+      <div className="flex flex-wrap gap-4 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
+        <div className="w-full sm:w-72">
           <label className="mb-1.5 block text-xs font-medium text-zinc-400">
             Page Path
           </label>
-          <select
-            value={selectedPath}
-            onChange={(e) => onPathChange(e.target.value)}
-            className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-200"
-          >
-            {paths.map((path) => (
-              <option key={path} value={path}>
-                {path}
-              </option>
-            ))}
-          </select>
+          <CoreAutocomplete
+            value={selectedPath || null}
+            onChange={(_, newValue) => {
+              if (newValue) {
+                onPathChange(newValue);
+              }
+            }}
+            options={paths}
+            disableClearable
+            placeholder="Select page path"
+          />
         </div>
-        <div>
+        <div className="w-full sm:w-48">
           <label className="mb-1.5 block text-xs font-medium text-zinc-400">
             Device Type
           </label>
-          <select
-            value={selectedDevice}
-            onChange={(e) => onDeviceChange(e.target.value)}
-            className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-200"
-          >
-            <option value="">All Devices</option>
-            {devices.map((device) => (
-              <option key={device} value={device}>
-                {device}
-              </option>
-            ))}
-          </select>
+          <CoreAutocomplete
+            value={selectedDevice || null}
+            onChange={(_, newValue) => onDeviceChange(newValue ?? "")}
+            options={devices}
+            placeholder="All devices"
+          />
         </div>
       </div>
 
