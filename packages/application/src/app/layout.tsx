@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AppThemeProvider } from "@/components/theme/AppThemeProvider";
+import { StoreProvider } from "@/store/StoreProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,7 +17,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <AppThemeProvider>{children}</AppThemeProvider>
+        <StoreProvider>
+          <AppThemeProvider>{children}</AppThemeProvider>
+        </StoreProvider>
       </body>
     </html>
   );

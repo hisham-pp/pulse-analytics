@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, FormEvent } from "react";
+import { useState, useEffect, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   Activity,
@@ -31,7 +31,6 @@ import { createClient } from "@/lib/supabase/client";
 import type {
   AnalyticsApp,
   BreakdownItem,
-  DashboardSummary,
 } from "@/lib/types";
 import { GlobalFilters, FilterState } from "@/components/GlobalFilters";
 import { SessionTimelineDrawer } from "@/components/SessionTimelineDrawer";
@@ -40,6 +39,16 @@ import { BehaviorTab } from "@/components/BehaviorTab";
 import { ClickHeatmap } from "@/components/ClickHeatmap";
 import { FunnelBuilder } from "@/components/FunnelBuilder";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
+import { useAppDispatch } from "@/store/hooks";
+import {
+  analyticsApi,
+  extractApiErrorMessage,
+  useCreateAppMutation,
+  useDeleteAppMutation,
+  useExportAnalyticsMutation,
+  useGetAnalyticsSummaryQuery,
+  useGetAppsQuery,
+} from "@/store/services/analyticsApi";
 
 interface Props {
   initialApps: AnalyticsApp[];
@@ -109,22 +118,22 @@ function BreakdownCard({
 
 export default function AnalyticsDashboard({ initialApps, userEmail }: Props) {
   const router = useRouter();
-  const [apps, setApps] = useState<AnalyticsApp[]>(initialApps);
+  const dispatch = useAppDispatch();
+  const { data: queriedApps } = useGetAppsQuery();
+  const apps = queriedApps ?? initialApps;
+
   const [selectedAppId, setSelectedAppId] = useState<string>(
     initialApps[0]?.id ?? "",
   );
   const [range, setRange] = useState<TimeRange>("7d");
   const [activeTab, setActiveTab] = useState<TabId>("overview");
-  const [summary, setSummary] = useState<DashboardSummary | null>(null);
-  const [loading, setLoading] = useState(false);
   const [showNewAppModal, setShowNewAppModal] = useState(false);
   const [newAppName, setNewAppName] = useState("");
   const [newAppSlug, setNewAppSlug] = useState("");
-  const [creatingApp, setCreatingApp] = useState(false);
   const [appError, setAppError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [origin, setOrigin] = useState("https://your-analytics-domain.vercel.app");
-  
+
   // Filter and Drawer state
   const [filters, setFilters] = useState<FilterState>({
     country: null,
@@ -136,6 +145,10 @@ export default function AnalyticsDashboard({ initialApps, userEmail }: Props) {
   const [drawerVisitor, setDrawerVisitor] = useState<string | null>(null);
   const [drawerSession, setDrawerSession] = useState<string | null>(null);
 
+  const [createApp, { isLoading: creatingApp }] = useCreateAppMutation();
+  const [deleteApp] = useDeleteAppMutation();
+  const [exportAnalytics] = useExportAnalyticsMutation();
+
   useEffect(() => {
     if (typeof window !== "undefined") {
       setOrigin(window.location.origin);
@@ -144,81 +157,61 @@ export default function AnalyticsDashboard({ initialApps, userEmail }: Props) {
 
   const selectedApp = apps.find((a) => a.id === selectedAppId) ?? null;
 
-  const fetchSummary = useCallback(async () => {
-    if (!selectedAppId) {
-      setSummary(null);
-      return;
-    }
-    setLoading(true);
-    try {
-      const res = await fetch(
-        `/api/analytics?appId=${encodeURIComponent(selectedAppId)}&range=${range}`,
-      );
-      if (res.ok) {
-        const data = (await res.json()) as DashboardSummary;
-        setSummary(data);
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [selectedAppId, range]);
-
-  useEffect(() => {
-    void fetchSummary();
-    
-    // Auto-refresh every 10 seconds for live updates
-    const interval = setInterval(() => {
-      void fetchSummary();
-    }, 10000);
-    
-    return () => clearInterval(interval);
-  }, [fetchSummary]);
+  const {
+    data: summary,
+    isFetching: loading,
+    refetch: refetchSummary,
+  } = useGetAnalyticsSummaryQuery(
+    {
+      appId: selectedAppId,
+      range,
+      country: filters.country,
+      browser: filters.browser,
+      device: filters.device,
+      utmSource: filters.utmSource,
+      path: filters.path,
+    },
+    {
+      skip: !selectedAppId,
+      pollingInterval: 10000,
+      skipPollingIfUnfocused: true,
+    },
+  );
 
   async function handleSignOut() {
     const supabase = createClient();
     await supabase.auth.signOut();
+    dispatch(analyticsApi.util.resetApiState());
     router.push("/login");
     router.refresh();
   }
 
   async function handleCreateApp(e: FormEvent) {
     e.preventDefault();
-    setCreatingApp(true);
     setAppError(null);
 
     try {
-      const res = await fetch("/api/apps", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: newAppName,
-          slug: newAppSlug || newAppName,
-        }),
-      });
-      const data = (await res.json()) as { app?: AnalyticsApp; error?: string };
-      if (!res.ok || !data.app) {
-        setAppError(data.error || "Failed to create app");
-        return;
-      }
-      setApps((prev) => [data.app!, ...prev]);
-      setSelectedAppId(data.app.id);
+      const created = await createApp({
+        name: newAppName,
+        slug: newAppSlug || newAppName,
+      }).unwrap();
+      setSelectedAppId(created.id);
       setNewAppName("");
       setNewAppSlug("");
       setShowNewAppModal(false);
       setActiveTab("setup");
-    } finally {
-      setCreatingApp(false);
+    } catch (err) {
+      setAppError(extractApiErrorMessage(err, "Failed to create app"));
     }
   }
 
   async function handleDeleteApp(id: string) {
-    const res = await fetch(`/api/apps?id=${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    });
-    if (res.ok) {
+    try {
+      await deleteApp(id).unwrap();
       const nextApps = apps.filter((a) => a.id !== id);
-      setApps(nextApps);
       setSelectedAppId(nextApps[0]?.id ?? "");
+    } catch (err) {
+      console.error("Failed to delete app:", err);
     }
   }
 
@@ -319,7 +312,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
             <button
               type="button"
-              onClick={() => void fetchSummary()}
+              onClick={() => void refetchSummary()}
               disabled={loading}
               aria-label="Refresh analytics"
               className="rounded-lg border border-zinc-800 bg-zinc-900 p-2 text-zinc-300 transition hover:bg-zinc-800 hover:text-white disabled:opacity-50"
@@ -368,15 +361,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             filters={filters}
             onFiltersChange={setFilters}
             onExport={async (format) => {
-              const params = new URLSearchParams({
+              await exportAnalytics({
                 appId: selectedAppId,
                 range,
                 format,
-                ...Object.fromEntries(
-                  Object.entries(filters).filter(([, v]) => v !== null)
-                ),
-              });
-              window.open(`/api/analytics/export?${params.toString()}`, "_blank");
+                country: filters.country,
+                browser: filters.browser,
+                device: filters.device,
+                utmSource: filters.utmSource,
+                path: filters.path,
+              }).unwrap();
             }}
           />
         )}

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   Activity,
   BarChart3,
@@ -15,7 +15,7 @@ import {
   Menu,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 type TabId = "overview" | "behavior" | "clicks" | "friction" | "heatmap" | "funnel" | "users" | "events" | "setup";
 
@@ -23,6 +23,16 @@ interface Props {
   activeTab: TabId;
   onTabChange: (tab: TabId) => void;
 }
+
+const PRESERVED_PARAMS = [
+  "appId",
+  "range",
+  "country",
+  "browser",
+  "device",
+  "utmSource",
+  "path",
+] as const;
 
 const tabs = [
   { id: "overview" as const, label: "Overview", icon: BarChart3, href: "/overview" },
@@ -39,6 +49,16 @@ const tabs = [
 export function DashboardSidebar({ activeTab: _activeTab, onTabChange: _onTabChange }: Props) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const preservedQuery = useMemo(() => {
+    const params = new URLSearchParams();
+    for (const key of PRESERVED_PARAMS) {
+      const value = searchParams.get(key);
+      if (value) params.set(key, value);
+    }
+    return params.toString();
+  }, [searchParams]);
 
   return (
     <>
@@ -84,10 +104,12 @@ export function DashboardSidebar({ activeTab: _activeTab, onTabChange: _onTabCha
                 const Icon = tab.icon;
                 const isActive = pathname === tab.href;
 
+                const href = preservedQuery ? `${tab.href}?${preservedQuery}` : tab.href;
+
                 return (
                   <Link
                     key={tab.id}
-                    href={tab.href}
+                    href={href}
                     onClick={() => setMobileOpen(false)}
                     className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
                       isActive

@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { Plus, Trash2, Play, TrendingDown } from "lucide-react";
+import type { FunnelStepResult, TimeRange } from "@/lib/types";
+import { useRunFunnelAnalysisMutation } from "@/store/services/analyticsApi";
 
 interface FunnelStep {
   id: string;
@@ -10,27 +12,19 @@ interface FunnelStep {
   value: string;
 }
 
-interface FunnelResult {
-  step: number;
-  label: string;
-  sessions: number;
-  conversionPct: number;
-  dropOffPct: number;
-  avgStepSeconds: number;
-}
-
 interface Props {
   appId: string;
   range: string;
-  onRun?: (results: FunnelResult[]) => void;
+  onRun?: (results: FunnelStepResult[]) => void;
 }
 
 export function FunnelBuilder({ appId, range, onRun }: Props) {
   const [steps, setSteps] = useState<FunnelStep[]>([
     { id: "1", label: "Step 1", matchType: "path", value: "/" },
   ]);
-  const [results, setResults] = useState<FunnelResult[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [results, setResults] = useState<FunnelStepResult[]>([]);
+  const [runFunnelAnalysis, { isLoading: loading }] =
+    useRunFunnelAnalysisMutation();
 
   function addStep() {
     setSteps([
@@ -55,29 +49,21 @@ export function FunnelBuilder({ appId, range, onRun }: Props) {
   }
 
   async function runFunnel() {
-    setLoading(true);
     try {
-      const res = await fetch("/api/analytics/funnel", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          appId,
-          range,
-          steps: steps.map((s) => ({
-            label: s.label,
-            matchType: s.matchType,
-            value: s.value,
-          })),
-        }),
-      });
+      const funnelSteps = await runFunnelAnalysis({
+        appId,
+        range: range as TimeRange,
+        steps: steps.map((s) => ({
+          label: s.label,
+          matchType: s.matchType,
+          value: s.value,
+        })),
+      }).unwrap();
 
-      if (res.ok) {
-        const data = await res.json();
-        setResults(data.results || []);
-        onRun?.(data.results || []);
-      }
-    } finally {
-      setLoading(false);
+      setResults(funnelSteps);
+      onRun?.(funnelSteps);
+    } catch (error) {
+      console.error("Failed to run funnel analysis:", error);
     }
   }
 
@@ -185,7 +171,10 @@ export function FunnelBuilder({ appId, range, onRun }: Props) {
 
           <div className="space-y-3">
             {results.map((result, idx) => {
-              const width = (result.sessions / totalSessions) * 100;
+              const width =
+                totalSessions > 0
+                  ? (result.sessions / totalSessions) * 100
+                  : 0;
 
               return (
                 <div key={idx} className="space-y-2">

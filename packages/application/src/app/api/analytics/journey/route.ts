@@ -21,9 +21,10 @@ export async function GET(request: NextRequest) {
 
   const appId = request.nextUrl.searchParams.get("appId");
   const identity = request.nextUrl.searchParams.get("identity");
+  const sessionId = request.nextUrl.searchParams.get("sessionId");
   const rawRange = request.nextUrl.searchParams.get("range") || "30d";
 
-  if (!appId || !identity) {
+  if (!appId || (!identity && !sessionId)) {
     return NextResponse.json(
       { error: "Missing appId or identity" },
       { status: 400 },
@@ -34,47 +35,71 @@ export async function GET(request: NextRequest) {
     rawRange in RANGE_MS ? (rawRange as TimeRange) : "30d";
   const since = new Date(Date.now() - RANGE_MS[range]).toISOString();
 
-  // Fetch events matching either user_id or visitor_id cleanly
-  const [byVisitorRes, byUserRes] = await Promise.all([
-    supabase
-      .from("analytics_events")
-      .select("*")
-      .eq("app_id", appId)
-      .eq("visitor_id", identity)
-      .gte("created_at", since)
-      .order("created_at", { ascending: true })
-      .order("id", { ascending: true })
-      .limit(3000),
-    supabase
-      .from("analytics_events")
-      .select("*")
-      .eq("app_id", appId)
-      .eq("user_id", identity)
-      .gte("created_at", since)
-      .order("created_at", { ascending: true })
-      .order("id", { ascending: true })
-      .limit(3000),
-  ]);
-
-  if (byVisitorRes.error) {
-    return NextResponse.json(
-      { error: byVisitorRes.error.message },
-      { status: 500 },
-    );
-  }
-  if (byUserRes.error) {
-    return NextResponse.json(
-      { error: byUserRes.error.message },
-      { status: 500 },
-    );
-  }
-
   const dedup = new Map<number, AnalyticsEventRow>();
-  for (const row of (byVisitorRes.data ?? []) as AnalyticsEventRow[]) {
-    dedup.set(row.id, row);
-  }
-  for (const row of (byUserRes.data ?? []) as AnalyticsEventRow[]) {
-    dedup.set(row.id, row);
+
+  if (identity) {
+    // Fetch events matching either user_id or visitor_id cleanly
+    const [byVisitorRes, byUserRes] = await Promise.all([
+      supabase
+        .from("analytics_events")
+        .select("*")
+        .eq("app_id", appId)
+        .eq("visitor_id", identity)
+        .gte("created_at", since)
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
+        .limit(3000),
+      supabase
+        .from("analytics_events")
+        .select("*")
+        .eq("app_id", appId)
+        .eq("user_id", identity)
+        .gte("created_at", since)
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
+        .limit(3000),
+    ]);
+
+    if (byVisitorRes.error) {
+      return NextResponse.json(
+        { error: byVisitorRes.error.message },
+        { status: 500 },
+      );
+    }
+    if (byUserRes.error) {
+      return NextResponse.json(
+        { error: byUserRes.error.message },
+        { status: 500 },
+      );
+    }
+
+    for (const row of (byVisitorRes.data ?? []) as AnalyticsEventRow[]) {
+      dedup.set(row.id, row);
+    }
+    for (const row of (byUserRes.data ?? []) as AnalyticsEventRow[]) {
+      dedup.set(row.id, row);
+    }
+  } else if (sessionId) {
+    const bySessionRes = await supabase
+      .from("analytics_events")
+      .select("*")
+      .eq("app_id", appId)
+      .eq("session_id", sessionId)
+      .gte("created_at", since)
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(3000);
+
+    if (bySessionRes.error) {
+      return NextResponse.json(
+        { error: bySessionRes.error.message },
+        { status: 500 },
+      );
+    }
+
+    for (const row of (bySessionRes.data ?? []) as AnalyticsEventRow[]) {
+      dedup.set(row.id, row);
+    }
   }
 
   const events = Array.from(dedup.values()).sort((a, b) => {
@@ -82,9 +107,11 @@ export async function GET(request: NextRequest) {
     return cmp !== 0 ? cmp : a.id - b.id;
   });
 
+  const resolvedIdentity = identity || sessionId || "";
+
   if (events.length === 0) {
     return NextResponse.json({
-      identity,
+      identity: resolvedIdentity,
       userEmail: null,
       isIdentified: false,
       firstSeen: "",
@@ -235,7 +262,7 @@ export async function GET(request: NextRequest) {
       : 0;
 
   return NextResponse.json({
-    identity,
+    identity: resolvedIdentity,
     userEmail,
     isIdentified,
     firstSeen: events[0].created_at,

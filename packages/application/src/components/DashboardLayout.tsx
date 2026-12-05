@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, FormEvent } from "react";
+import { useState, useEffect, useCallback, useMemo, FormEvent } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import {
   Activity,
@@ -11,11 +11,20 @@ import {
   X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import type { AnalyticsApp } from "@/lib/types";
+import type { AnalyticsApp, TimeRange } from "@/lib/types";
 import { GlobalFilters, FilterState } from "@/components/GlobalFilters";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { SessionTimelineDrawer } from "@/components/SessionTimelineDrawer";
 import { CoreAutocomplete } from "@/components/core/CoreAutocomplete";
+import { useAppDispatch } from "@/store/hooks";
+import {
+  analyticsApi,
+  extractApiErrorMessage,
+  useCreateAppMutation,
+  useDeleteAppMutation,
+  useExportAnalyticsMutation,
+  useGetAppsQuery,
+} from "@/store/services/analyticsApi";
 
 interface Props {
   apps: AnalyticsApp[];
@@ -23,129 +32,215 @@ interface Props {
   children: React.ReactNode;
 }
 
-type TimeRange = "24h" | "7d" | "30d" | "90d";
+const VALID_RANGES: ReadonlySet<string> = new Set(["24h", "7d", "30d", "90d"]);
 
-export function DashboardLayoutClient({ apps: initialApps, userEmail, children }: Props) {
+export function DashboardLayoutClient({
+  apps: initialApps,
+  userEmail,
+  children,
+}: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  
-  const [apps, setApps] = useState<AnalyticsApp[]>(initialApps);
-  const [selectedAppId, setSelectedAppId] = useState<string>(
-    searchParams.get("appId") || initialApps[0]?.id || "",
-  );
-  const [range, setRange] = useState<TimeRange>(
-    (searchParams.get("range") as TimeRange) || "7d"
-  );
+  const dispatch = useAppDispatch();
+
+  const { data: queriedApps } = useGetAppsQuery();
+  const apps = queriedApps ?? initialApps;
+
+  const [createApp, { isLoading: creatingApp }] = useCreateAppMutation();
+  const [deleteApp] = useDeleteAppMutation();
+  const [exportAnalytics] = useExportAnalyticsMutation();
+
   const [showNewAppModal, setShowNewAppModal] = useState(false);
   const [newAppName, setNewAppName] = useState("");
   const [newAppSlug, setNewAppSlug] = useState("");
-  const [creatingApp, setCreatingApp] = useState(false);
   const [appError, setAppError] = useState<string | null>(null);
-  
-  const [filters, setFilters] = useState<FilterState>({
-    country: searchParams.get("country"),
-    browser: searchParams.get("browser"),
-    device: searchParams.get("device"),
-    utmSource: searchParams.get("utmSource"),
-    path: searchParams.get("path"),
-  });
-  
-  const [drawerVisitor, setDrawerVisitor] = useState<string | null>(
-    searchParams.get("visitor")
-  );
-  const [drawerSession, setDrawerSession] = useState<string | null>(
-    searchParams.get("session")
+
+  const urlAppId = searchParams.get("appId") || "";
+  const selectedAppId = useMemo(() => {
+    if (urlAppId && apps.some((a) => a.id === urlAppId)) {
+      return urlAppId;
+    }
+    return apps[0]?.id || "";
+  }, [apps, urlAppId]);
+
+  const rawRange = searchParams.get("range") || "7d";
+  const range: TimeRange = VALID_RANGES.has(rawRange)
+    ? (rawRange as TimeRange)
+    : "7d";
+
+  const country = searchParams.get("country");
+  const browser = searchParams.get("browser");
+  const device = searchParams.get("device");
+  const utmSource = searchParams.get("utmSource");
+  const pathFilter = searchParams.get("path");
+
+  const filters = useMemo<FilterState>(
+    () => ({
+      country,
+      browser,
+      device,
+      utmSource,
+      path: pathFilter,
+    }),
+    [country, browser, device, utmSource, pathFilter],
   );
 
-  // Update URL when filters/params change
+  const drawerVisitor = searchParams.get("visitor");
+  const drawerSession = searchParams.get("session");
+
+  const replaceParams = useCallback(
+    (mutate: (params: URLSearchParams) => void) => {
+      const current = searchParams.toString();
+      const params = new URLSearchParams(current);
+      mutate(params);
+      const next = params.toString();
+      if (next !== current) {
+        router.replace(next ? `${pathname}?${next}` : pathname, {
+          scroll: false,
+        });
+      }
+    },
+    [pathname, router, searchParams],
+  );
+
+  // Ensure URL carries a valid appId when apps exist without overwriting other params
   useEffect(() => {
-    const params = new URLSearchParams();
-    if (selectedAppId) params.set("appId", selectedAppId);
-    if (range !== "7d") params.set("range", range);
-    if (filters.country) params.set("country", filters.country);
-    if (filters.browser) params.set("browser", filters.browser);
-    if (filters.device) params.set("device", filters.device);
-    if (filters.utmSource) params.set("utmSource", filters.utmSource);
-    if (filters.path) params.set("path", filters.path);
-    if (drawerVisitor) params.set("visitor", drawerVisitor);
-    if (drawerSession) params.set("session", drawerSession);
-
-    const newUrl = `${pathname}?${params.toString()}`;
-    router.replace(newUrl, { scroll: false });
-  }, [selectedAppId, range, filters, drawerVisitor, drawerSession, pathname, router]);
+    if (!selectedAppId || urlAppId === selectedAppId) return;
+    replaceParams((params) => {
+      params.set("appId", selectedAppId);
+    });
+  }, [selectedAppId, urlAppId, replaceParams]);
 
   const selectedApp = apps.find((a) => a.id === selectedAppId) ?? null;
 
-  const handleAppChange = useCallback((appId: string) => {
-    setSelectedAppId(appId);
-    setFilters({
-      country: null,
-      browser: null,
-      device: null,
-      utmSource: null,
-      path: null,
-    });
-  }, []);
+  const handleAppChange = useCallback(
+    (appId: string) => {
+      replaceParams((params) => {
+        params.set("appId", appId);
+        params.delete("country");
+        params.delete("browser");
+        params.delete("device");
+        params.delete("utmSource");
+        params.delete("path");
+      });
+    },
+    [replaceParams],
+  );
 
-  const handleRangeChange = useCallback((newRange: TimeRange) => {
-    setRange(newRange);
-  }, []);
+  const handleRangeChange = useCallback(
+    (newRange: TimeRange) => {
+      replaceParams((params) => {
+        if (newRange === "7d") {
+          params.delete("range");
+        } else {
+          params.set("range", newRange);
+        }
+      });
+    },
+    [replaceParams],
+  );
+
+  const handleFiltersChange = useCallback(
+    (nextFilters: FilterState) => {
+      replaceParams((params) => {
+        const entries: Array<[keyof FilterState, string | null]> = [
+          ["country", nextFilters.country],
+          ["browser", nextFilters.browser],
+          ["device", nextFilters.device],
+          ["utmSource", nextFilters.utmSource],
+          ["path", nextFilters.path],
+        ];
+        for (const [key, value] of entries) {
+          if (value) {
+            params.set(key, value);
+          } else {
+            params.delete(key);
+          }
+        }
+      });
+    },
+    [replaceParams],
+  );
+
+  const handleCloseDrawer = useCallback(() => {
+    replaceParams((params) => {
+      params.delete("visitor");
+      params.delete("session");
+    });
+  }, [replaceParams]);
+
+  function handleManualRefresh() {
+    dispatch(
+      analyticsApi.util.invalidateTags(["Apps", "Analytics", "Filters", "Journey"]),
+    );
+  }
 
   async function handleSignOut() {
     const supabase = createClient();
     await supabase.auth.signOut();
+    dispatch(analyticsApi.util.resetApiState());
     router.push("/login");
     router.refresh();
   }
 
   async function handleCreateApp(e: FormEvent) {
     e.preventDefault();
-    setCreatingApp(true);
     setAppError(null);
 
     try {
-      const res = await fetch("/api/apps", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: newAppName,
-          slug: newAppSlug || newAppName,
-        }),
-      });
-      const data = (await res.json()) as { app?: AnalyticsApp; error?: string };
-      if (!res.ok || !data.app) {
-        setAppError(data.error || "Failed to create app");
-        return;
-      }
-      setApps((prev) => [data.app!, ...prev]);
-      setSelectedAppId(data.app.id);
+      const created = await createApp({
+        name: newAppName,
+        slug: newAppSlug || newAppName,
+      }).unwrap();
+
       setNewAppName("");
       setNewAppSlug("");
       setShowNewAppModal(false);
-      router.push("/setup");
-    } finally {
-      setCreatingApp(false);
+
+      const params = new URLSearchParams(searchParams.toString());
+      params.set("appId", created.id);
+      router.push(`/setup?${params.toString()}`);
+    } catch (err) {
+      setAppError(extractApiErrorMessage(err, "Failed to create app"));
     }
   }
 
   async function handleDeleteApp(id: string) {
-    const res = await fetch(`/api/apps?id=${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    });
-    if (res.ok) {
-      const nextApps = apps.filter((a) => a.id !== id);
-      setApps(nextApps);
-      setSelectedAppId(nextApps[0]?.id || "");
+    try {
+      await deleteApp(id).unwrap();
+      if (selectedAppId === id) {
+        const nextApp = apps.find((a) => a.id !== id);
+        replaceParams((params) => {
+          if (nextApp) {
+            params.set("appId", nextApp.id);
+          } else {
+            params.delete("appId");
+          }
+        });
+      }
+    } catch (err) {
+      console.error("Failed to delete app:", err);
     }
   }
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
       {/* Sidebar Navigation */}
-      <DashboardSidebar 
-        activeTab={pathname.split("/")[1] as "overview" | "behavior" | "clicks" | "friction" | "heatmap" | "funnel" | "users" | "events" | "setup" || "overview"} 
-        onTabChange={(tab) => router.push(`/${tab}`)} 
+      <DashboardSidebar
+        activeTab={
+          (pathname.split("/")[1] as
+            | "overview"
+            | "behavior"
+            | "clicks"
+            | "friction"
+            | "heatmap"
+            | "funnel"
+            | "users"
+            | "events"
+            | "setup") || "overview"
+        }
+        onTabChange={(tab) => router.push(`/${tab}`)}
       />
 
       {/* Main Content with Sidebar Offset */}
@@ -216,7 +311,7 @@ export function DashboardLayoutClient({ apps: initialApps, userEmail, children }
 
               <button
                 type="button"
-                onClick={() => router.refresh()}
+                onClick={handleManualRefresh}
                 aria-label="Refresh analytics"
                 className="rounded-lg border border-zinc-800 bg-zinc-900 p-2 text-zinc-300 transition hover:bg-zinc-800 hover:text-white disabled:opacity-50"
               >
@@ -227,7 +322,7 @@ export function DashboardLayoutClient({ apps: initialApps, userEmail, children }
                 <button
                   type="button"
                   onClick={() => void handleDeleteApp(selectedApp.id)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-400 transition hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/30"
+                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-400 transition hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   Delete
@@ -253,17 +348,18 @@ export function DashboardLayoutClient({ apps: initialApps, userEmail, children }
               appId={selectedAppId}
               range={range}
               filters={filters}
-              onFiltersChange={setFilters}
+              onFiltersChange={handleFiltersChange}
               onExport={async (format) => {
-                const params = new URLSearchParams({
+                await exportAnalytics({
                   appId: selectedAppId,
                   range,
                   format,
-                  ...Object.fromEntries(
-                    Object.entries(filters).filter(([, v]) => v !== null)
-                  ),
-                });
-                window.open(`/api/analytics/export?${params.toString()}`, "_blank");
+                  country: filters.country,
+                  browser: filters.browser,
+                  device: filters.device,
+                  utmSource: filters.utmSource,
+                  path: filters.path,
+                }).unwrap();
               }}
             />
           )}
@@ -375,10 +471,7 @@ export function DashboardLayoutClient({ apps: initialApps, userEmail, children }
         visitorId={drawerVisitor}
         sessionId={drawerSession}
         appId={selectedAppId}
-        onClose={() => {
-          setDrawerVisitor(null);
-          setDrawerSession(null);
-        }}
+        onClose={handleCloseDrawer}
       />
     </div>
   );

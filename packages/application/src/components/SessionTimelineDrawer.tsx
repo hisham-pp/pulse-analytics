@@ -1,7 +1,8 @@
 "use client";
 
 import { X, Clock, MousePointer, Eye, AlertCircle, FormInput, ExternalLink, Download, Zap } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
+import { useGetJourneyTimelineQuery } from "@/store/services/analyticsApi";
 
 interface TimelineEvent {
   id: string;
@@ -83,81 +84,58 @@ export function SessionTimelineDrawer({
   appId,
   onClose,
 }: Props) {
-  const [events, setEvents] = useState<TimelineEvent[]>([]);
-  const [loading, setLoading] = useState(true);
+  const isOpen = Boolean(visitorId || sessionId);
+  const { data, isLoading, isFetching } = useGetJourneyTimelineQuery(
+    {
+      appId,
+      identity: visitorId,
+      sessionId,
+    },
+    {
+      skip: !isOpen || !appId,
+      pollingInterval: 5000,
+      skipPollingIfUnfocused: true,
+    },
+  );
 
-  useEffect(() => {
-    if (!visitorId && !sessionId) return;
+  const events = useMemo<TimelineEvent[]>(() => {
+    if (!data?.sessions || !Array.isArray(data.sessions)) return [];
 
-    async function fetchTimeline() {
-      setLoading(true);
-      try {
-        const params = new URLSearchParams({ appId });
-        // Use the visitorId as identity, or fetch by sessionId if that's all we have
-        if (visitorId) {
-          params.append("identity", visitorId);
-        } else if (sessionId) {
-          // If only sessionId is provided, we need to fetch by session
-          params.append("sessionId", sessionId);
+    const allEvents: TimelineEvent[] = [];
+    for (const session of data.sessions) {
+      if (sessionId && session.session_id !== sessionId) continue;
+
+      if (session.events && Array.isArray(session.events)) {
+        for (const ev of session.events) {
+          allEvents.push({
+            id: String(ev.id),
+            eventType: ev.event_type,
+            eventName: ev.event_name ?? undefined,
+            path: ev.path,
+            title: ev.title ?? undefined,
+            createdAt: ev.created_at,
+            durationMs: ev.duration_ms ?? undefined,
+            activeMs: ev.active_ms ?? undefined,
+            scrollDepth: ev.scroll_depth ?? undefined,
+            clickText: ev.click_text ?? undefined,
+            clickSelector: ev.click_selector ?? undefined,
+            clickX: ev.click_x ?? undefined,
+            clickY: ev.click_y ?? undefined,
+            errorMessage: ev.error_message ?? undefined,
+            errorStack: ev.error_stack ?? undefined,
+            formId: ev.form_id ?? undefined,
+            metricName: ev.metric_name ?? undefined,
+            metricValue: ev.metric_value ?? undefined,
+            metricRating: ev.metric_rating ?? undefined,
+            props: ev.props,
+          });
         }
-
-        const res = await fetch(`/api/analytics/journey?${params.toString()}`);
-        if (res.ok) {
-          const data = await res.json();
-          // Extract events from sessions
-          const allEvents: TimelineEvent[] = [];
-          if (data.sessions && Array.isArray(data.sessions)) {
-            for (const session of data.sessions) {
-              if (sessionId && session.session_id !== sessionId) continue;
-              
-              if (session.events && Array.isArray(session.events)) {
-                for (const ev of session.events) {
-                  allEvents.push({
-                    id: String(ev.id),
-                    eventType: ev.event_type,
-                    eventName: ev.event_name,
-                    path: ev.path,
-                    title: ev.title,
-                    createdAt: ev.created_at,
-                    durationMs: ev.duration_ms,
-                    activeMs: ev.active_ms,
-                    scrollDepth: ev.scroll_depth,
-                    clickText: ev.click_text,
-                    clickSelector: ev.click_selector,
-                    clickX: ev.click_x,
-                    clickY: ev.click_y,
-                    errorMessage: ev.error_message,
-                    errorStack: ev.error_stack,
-                    formId: ev.form_id,
-                    metricName: ev.metric_name,
-                    metricValue: ev.metric_value,
-                    metricRating: ev.metric_rating,
-                    props: ev.props,
-                  });
-                }
-              }
-            }
-          }
-          setEvents(allEvents);
-        }
-      } catch (error) {
-        console.error("Failed to fetch timeline:", error);
-      } finally {
-        setLoading(false);
       }
     }
+    return allEvents;
+  }, [data, sessionId]);
 
-    void fetchTimeline();
-    
-    // Auto-refresh every 5 seconds for live updates
-    const interval = setInterval(() => {
-      void fetchTimeline();
-    }, 5000);
-    
-    return () => clearInterval(interval);
-  }, [visitorId, sessionId, appId]);
-
-  if (!visitorId && !sessionId) return null;
+  if (!isOpen) return null;
 
   return (
     <>
@@ -172,9 +150,17 @@ export function SessionTimelineDrawer({
         {/* Header */}
         <header className="flex items-center justify-between border-b border-zinc-800 px-6 py-4">
           <div>
-            <h2 className="text-lg font-semibold text-white">
-              User Journey Timeline
-            </h2>
+            <div className="flex items-center gap-2">
+              <h2 className="text-lg font-semibold text-white">
+                User Journey Timeline
+              </h2>
+              {isFetching && !isLoading && (
+                <span
+                  className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"
+                  title="Syncing live updates"
+                />
+              )}
+            </div>
             <p className="mt-0.5 text-sm text-zinc-400">
               {sessionId
                 ? `Session: ${sessionId.slice(0, 12)}...`
@@ -192,7 +178,7 @@ export function SessionTimelineDrawer({
 
         {/* Timeline Content */}
         <div className="flex-1 overflow-y-auto px-6 py-4">
-          {loading ? (
+          {isLoading ? (
             <div className="flex items-center justify-center py-12">
               <div className="h-8 w-8 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" />
             </div>

@@ -1,8 +1,13 @@
 "use client";
 
 import { Filter, X, Download } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { CoreAutocomplete } from "./core/CoreAutocomplete";
+import type { TimeRange } from "@/lib/types";
+import {
+  type FilterOptions,
+  useGetAnalyticsFiltersQuery,
+} from "@/store/services/analyticsApi";
 
 export interface FilterState {
   country: string | null;
@@ -17,16 +22,16 @@ interface Props {
   range: string;
   filters: FilterState;
   onFiltersChange: (filters: FilterState) => void;
-  onExport: (format: "csv" | "json") => void;
+  onExport: (format: "csv" | "json") => Promise<void> | void;
 }
 
-interface FilterOptions {
-  countries: string[];
-  browsers: string[];
-  devices: string[];
-  utmSources: string[];
-  paths: string[];
-}
+const EMPTY_OPTIONS: FilterOptions = {
+  countries: [],
+  browsers: [],
+  devices: [],
+  utmSources: [],
+  paths: [],
+};
 
 export function GlobalFilters({
   appId,
@@ -35,33 +40,13 @@ export function GlobalFilters({
   onFiltersChange,
   onExport,
 }: Props) {
-  const [options, setOptions] = useState<FilterOptions>({
-    countries: [],
-    browsers: [],
-    devices: [],
-    utmSources: [],
-    paths: [],
-  });
   const [showFilters, setShowFilters] = useState(false);
   const [exporting, setExporting] = useState(false);
 
-  useEffect(() => {
-    // Fetch unique filter values
-    async function fetchOptions() {
-      try {
-        const res = await fetch(
-          `/api/analytics/filters?appId=${encodeURIComponent(appId)}&range=${range}`
-        );
-        if (res.ok) {
-          const data = await res.json();
-          setOptions(data);
-        }
-      } catch (error) {
-        console.error("Failed to fetch filter options:", error);
-      }
-    }
-    void fetchOptions();
-  }, [appId, range]);
+  const { data: options = EMPTY_OPTIONS } = useGetAnalyticsFiltersQuery(
+    { appId, range: range as TimeRange },
+    { skip: !appId },
+  );
 
   const activeFilterCount = Object.values(filters).filter(Boolean).length;
 

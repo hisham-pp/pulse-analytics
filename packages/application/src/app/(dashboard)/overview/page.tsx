@@ -1,6 +1,5 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
 import {
   BarChart3,
   Clock,
@@ -18,8 +17,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { BreakdownItem, DashboardSummary } from "@/lib/types";
-import { useDashboardContext } from "@/hooks/useDashboardContext";
+import type { BreakdownItem } from "@/lib/types";
+import { useDashboardSummary } from "@/hooks/useDashboardContext";
 
 function formatDuration(ms: number): string {
   if (!ms || ms <= 0) return "0s";
@@ -80,44 +79,12 @@ function BreakdownCard({
 }
 
 export default function OverviewPage() {
-  const { selectedAppId, range, filters } = useDashboardContext();
-  const [summary, setSummary] = useState<DashboardSummary | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  const fetchSummary = useCallback(async () => {
-    if (!selectedAppId) {
-      setSummary(null);
-      return;
-    }
-    setLoading(true);
-    try {
-      const params = new URLSearchParams({
-        appId: selectedAppId,
-        range,
-        ...Object.fromEntries(
-          Object.entries(filters).filter(([, v]) => v !== null) as [string, string][]
-        ),
-      });
-      const res = await fetch(`/api/analytics?${params.toString()}`);
-      if (res.ok) {
-        const data = (await res.json()) as DashboardSummary;
-        setSummary(data);
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [selectedAppId, range, filters]);
-
-  useEffect(() => {
-    void fetchSummary();
-
-    // Auto-refresh every 10 seconds
-    const interval = setInterval(() => {
-      void fetchSummary();
-    }, 10000);
-
-    return () => clearInterval(interval);
-  }, [fetchSummary]);
+  const {
+    selectedAppId,
+    range,
+    data: summary,
+    isLoading: loading,
+  } = useDashboardSummary(10000);
 
   if (!selectedAppId) {
     return (

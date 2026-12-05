@@ -1,47 +1,13 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import type { DashboardSummary } from "@/lib/types";
-import { useDashboardContext } from "@/hooks/useDashboardContext";
+import { useDashboardSummary } from "@/hooks/useDashboardContext";
 
 export default function EventsPage() {
-  const { selectedAppId, range, filters } = useDashboardContext();
-  const [summary, setSummary] = useState<DashboardSummary | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  const fetchData = useCallback(async () => {
-    if (!selectedAppId) {
-      setSummary(null);
-      return;
-    }
-    setLoading(true);
-    try {
-      const params = new URLSearchParams({
-        appId: selectedAppId,
-        range,
-        ...Object.fromEntries(
-          Object.entries(filters).filter(([, v]) => v !== null) as [string, string][]
-        ),
-      });
-      const res = await fetch(`/api/analytics?${params.toString()}`);
-      if (res.ok) {
-        const data = (await res.json()) as DashboardSummary;
-        setSummary(data);
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [selectedAppId, range, filters]);
-
-  useEffect(() => {
-    void fetchData();
-
-    const interval = setInterval(() => {
-      void fetchData();
-    }, 5000); // Faster refresh for live events
-
-    return () => clearInterval(interval);
-  }, [fetchData]);
+  const {
+    data: summary,
+    isLoading: loading,
+    isFetching,
+  } = useDashboardSummary(5000);
 
   return (
     <section className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
@@ -49,7 +15,7 @@ export default function EventsPage() {
         <h2 className="text-sm font-semibold text-zinc-200">
           Recent Events (Latest 50)
         </h2>
-        {loading && (
+        {isFetching && (
           <div className="flex items-center gap-1.5 text-xs text-zinc-500">
             <div className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" />
             <span>Live</span>
