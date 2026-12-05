@@ -1,8 +1,15 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "cd packages/application && pnpm install && pnpm build",
-  "devCommand": "cd packages/application && pnpm dev",
-  "installCommand": "pnpm install",
-  "framework": "nextjs",
-  "outputDirectory": "packages/application/.next"
+  "version": 2,
+  "builds": [
+    {
+      "src": "packages/application/package.json",
+      "use": "@vercel/next"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "packages/application/$1"
+    }
+  ]
 }
