@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { attachRolesToApps } from "@/lib/supabase/apps";
@@ -5,6 +6,13 @@ import { DashboardLayoutClient } from "@/components/DashboardLayout";
 import type { AnalyticsApp } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 export default async function Layout({
   children,

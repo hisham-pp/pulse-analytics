@@ -2,11 +2,8 @@
 
 import type { ReactNode } from "react";
 import { Icon as IconifyIcon } from "@iconify/react";
-import {
-  Cpu,
-  Globe,
-  MonitorSmartphone,
-} from "lucide-react";
+import Box from "@mui/material/Box";
+import { CoreIcon } from "./CoreIcon";
 import {
   resolveMappedIcon,
   type IconCategory,
@@ -36,20 +33,13 @@ function DefaultFallback({
   category?: IconCategory;
   size: number;
 }) {
-  const style = { width: size, height: size };
   if (category === "os") {
-    return <Cpu className="shrink-0 text-zinc-400" style={style} aria-hidden="true" />;
+    return <CoreIcon name="memory" size={size} color="action" />;
   }
   if (category === "device") {
-    return (
-      <MonitorSmartphone
-        className="shrink-0 text-zinc-400"
-        style={style}
-        aria-hidden="true"
-      />
-    );
+    return <CoreIcon name="devices" size={size} color="action" />;
   }
-  return <Globe className="shrink-0 text-zinc-400" style={style} aria-hidden="true" />;
+  return <CoreIcon name="globe" size={size} color="action" />;
 }
 
 export function CoreIconify({
@@ -70,17 +60,27 @@ export function CoreIconify({
 
   const resolvedIcon = mapped?.icon;
   const resolvedColor = color ?? mapped?.color;
-  const fallbackNode = fallback ?? <DefaultFallback category={category} size={size} />;
+  const fallbackNode = fallback ?? (
+    <DefaultFallback category={category} size={size} />
+  );
 
   if (!resolvedIcon) {
     return <>{fallbackNode}</>;
   }
 
   return (
-    <span
+    <Box
+      component="span"
       title={title}
-      className={`inline-flex shrink-0 items-center justify-center ${className ?? ""}`}
-      style={{ width: size, height: size }}
+      className={className}
+      sx={{
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        width: size,
+        height: size,
+        flexShrink: 0,
+      }}
       aria-hidden="true"
     >
       <IconifyIcon
@@ -91,6 +91,6 @@ export function CoreIconify({
         ssr
         fallback={fallbackNode}
       />
-    </span>
+    </Box>
   );
 }

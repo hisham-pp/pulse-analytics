@@ -1,9 +1,19 @@
 "use client";
 
-import { useState, FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Activity, Eye, EyeOff, Loader2 } from "lucide-react";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Card from "@mui/material/Card";
+import CardContent from "@mui/material/CardContent";
+import Divider from "@mui/material/Divider";
+import Typography from "@mui/material/Typography";
 import { createClient } from "@/lib/supabase/client";
+import { BrandWordmark } from "@/components/BrandLogo";
+import { CoreButton, CoreIconButton } from "@/components/core/CoreButton";
+import { CoreAlert, CoreSpinner } from "@/components/core/CoreFeedback";
+import { CoreTextField } from "@/components/core/CoreInput";
+import { getSiteUrl, siteConfig } from "@/lib/site-config";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -41,6 +51,9 @@ export default function LoginPage() {
       const { error: signUpError } = await supabase.auth.signUp({
         email,
         password,
+        options: {
+          emailRedirectTo: `${getSiteUrl()}/`,
+        },
       });
 
       if (signUpError) {
@@ -58,147 +71,133 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-zinc-950 px-4 py-12">
-      <div className="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900/70 p-8 shadow-2xl">
-        <div className="mb-8 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-400 ring-1 ring-indigo-500/30">
-            <Activity className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight text-white">
-              Pulse Analytics
-            </h1>
-            <p className="text-xs text-zinc-400">
-              {mode === "signin"
-                ? "Sign in to view your app telemetry"
-                : "Create an account to start tracking"}
-            </p>
-          </div>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div>
-            <label
-              htmlFor="email"
-              className="mb-1.5 block text-sm font-medium text-zinc-300"
+    <Box
+      component="main"
+      sx={{
+        minHeight: "100vh",
+        bgcolor: "background.default",
+        color: "text.primary",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        px: 2,
+        py: 6,
+      }}
+    >
+      <Card sx={{ width: "100%", maxWidth: 420 }}>
+        <CardContent sx={{ p: { xs: 3, sm: 4 } }}>
+          <Box sx={{ mb: 3.5 }}>
+            <Typography component="h1" className="visually-hidden">
+              {siteConfig.name} — {siteConfig.tagline}
+            </Typography>
+            <BrandWordmark subtitle={siteConfig.tagline} size="lg" />
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{ mt: 1.5, lineHeight: 1.6 }}
             >
-              Email address
-            </label>
-            <input
+              {mode === "signin"
+                ? "Sign in to access your multi-app behavioral telemetry, user flows, and Core Web Vitals."
+                : "Create an account to instrument your web apps with Pulse Analytics."}
+            </Typography>
+          </Box>
+
+          <Box
+            component="form"
+            onSubmit={handleSubmit}
+            sx={{ display: "flex", flexDirection: "column", gap: 2.25 }}
+          >
+            <CoreTextField
               id="email"
               name="email"
               type="email"
-              autoComplete="username"
-              spellCheck={false}
-              enterKeyHint="next"
+              label="Email address"
               required
+              fullWidth
+              size="medium"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/25"
+              slotProps={{
+                htmlInput: {
+                  autoComplete: "username",
+                  spellCheck: false,
+                  enterKeyHint: "next",
+                },
+              }}
             />
-          </div>
 
-          <div>
-            <label
-              htmlFor="password"
-              className="mb-1.5 block text-sm font-medium text-zinc-300"
+            <CoreTextField
+              id="password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              label="Password"
+              required
+              fullWidth
+              size="medium"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              endAdornmentNode={
+                <CoreIconButton
+                  icon={showPassword ? "eyeOff" : "eye"}
+                  size="small"
+                  edge="end"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-pressed={showPassword}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                />
+              }
+              slotProps={{
+                htmlInput: {
+                  autoComplete:
+                    mode === "signin" ? "current-password" : "new-password",
+                  enterKeyHint: "done",
+                  minLength: 6,
+                },
+              }}
+            />
+
+            {error && <CoreAlert severity="error">{error}</CoreAlert>}
+            {message && <CoreAlert severity="success">{message}</CoreAlert>}
+
+            <CoreButton
+              type="submit"
+              variant="contained"
+              size="large"
+              fullWidth
+              disabled={loading}
+              startIcon={loading ? <CoreSpinner size={16} /> : undefined}
             >
-              Password
-            </label>
-            <div className="relative">
-              <input
-                id="password"
-                name="password"
-                type={showPassword ? "text" : "password"}
-                autoComplete={
-                  mode === "signin" ? "current-password" : "new-password"
-                }
-                enterKeyHint="done"
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 pr-10 text-sm text-white placeholder-zinc-500 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/25"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute inset-y-0 right-0 flex items-center px-3 text-zinc-400 hover:text-zinc-200"
-              >
-                {showPassword ? (
-                  <EyeOff className="h-4 w-4" />
-                ) : (
-                  <Eye className="h-4 w-4" />
-                )}
-              </button>
-            </div>
-          </div>
+              {mode === "signin" ? "Sign In" : "Create Account"}
+            </CoreButton>
+          </Box>
 
-          {error && (
-            <div
-              role="alert"
-              className="rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-300"
-            >
-              {error}
-            </div>
-          )}
+          <Divider sx={{ my: 3 }} />
 
-          {message && (
-            <div
-              role="status"
-              className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-sm text-emerald-300"
-            >
-              {message}
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ textAlign: "center" }}
           >
-            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            {mode === "signin" ? "Sign In" : "Create Account"}
-          </button>
-        </form>
-
-        <div className="mt-6 border-t border-zinc-800 pt-5 text-center text-sm text-zinc-400">
-          {mode === "signin" ? (
-            <>
-              Need an account?{" "}
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("signup");
-                  setError(null);
-                  setMessage(null);
-                }}
-                className="font-medium text-indigo-400 hover:text-indigo-300"
-              >
-                Create Account
-              </button>
-            </>
-          ) : (
-            <>
-              Already have an account?{" "}
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("signin");
-                  setError(null);
-                  setMessage(null);
-                }}
-                className="font-medium text-indigo-400 hover:text-indigo-300"
-              >
-                Sign In
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-    </main>
+            {mode === "signin" ? "Need an account?" : "Already have an account?"}{" "}
+            <Button
+              type="button"
+              variant="text"
+              size="small"
+              onClick={() => {
+                setMode(mode === "signin" ? "signup" : "signin");
+                setError(null);
+                setMessage(null);
+              }}
+              sx={{ minWidth: 0, px: 0.75, verticalAlign: "baseline" }}
+            >
+              {mode === "signin" ? "Create Account" : "Sign In"}
+            </Button>
+          </Typography>
+        </CardContent>
+      </Card>
+    </Box>
   );
 }

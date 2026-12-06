@@ -2,26 +2,27 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import {
-  Activity,
-  BarChart3,
-  Code2,
-  Flame,
-  Filter as FilterIcon,
-  MousePointerClick,
-  TrendingUp,
-  Users,
-  UserPlus,
-  AlertTriangle,
-  Menu,
-  Sparkles,
-  X,
-} from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import Box from "@mui/material/Box";
+import Divider from "@mui/material/Divider";
+import Drawer from "@mui/material/Drawer";
+import List from "@mui/material/List";
+import ListItemButton from "@mui/material/ListItemButton";
+import ListItemIcon from "@mui/material/ListItemIcon";
+import ListItemText from "@mui/material/ListItemText";
+import ListSubheader from "@mui/material/ListSubheader";
+import Stack from "@mui/material/Stack";
+import { BrandWordmark } from "@/components/BrandLogo";
+import { CoreIcon, type CoreIconName } from "@/components/core/CoreIcon";
+import { CoreIconButton } from "@/components/core/CoreButton";
+import { CoreChip } from "@/components/core/CoreFeedback";
+
+export const SIDEBAR_WIDTH = 252;
 
 export type TabId =
   | "overview"
   | "behavior"
+  | "performance"
   | "clicks"
   | "special-events"
   | "friction"
@@ -29,12 +30,13 @@ export type TabId =
   | "funnel"
   | "users"
   | "events"
-  | "setup"
-  | "team";
+  | "settings";
 
 interface Props {
   activeTab: TabId;
   onTabChange: (tab: TabId) => void;
+  mobileOpen?: boolean;
+  onMobileClose?: () => void;
 }
 
 const PRESERVED_PARAMS = [
@@ -50,22 +52,120 @@ const PRESERVED_PARAMS = [
   "eventName",
 ] as const;
 
-const tabs = [
-  { id: "overview" as const, label: "Overview", icon: BarChart3, href: "/overview" },
-  { id: "behavior" as const, label: "Behavior & Flows", icon: TrendingUp, href: "/behavior" },
-  { id: "clicks" as const, label: "Click Tracking", icon: MousePointerClick, href: "/clicks" },
-  { id: "special-events" as const, label: "Special Events", icon: Sparkles, href: "/special-events" },
-  { id: "friction" as const, label: "Friction Signals", icon: AlertTriangle, href: "/friction" },
-  { id: "heatmap" as const, label: "Click Heatmap", icon: Flame, href: "/heatmap" },
-  { id: "funnel" as const, label: "Funnel Builder", icon: FilterIcon, href: "/funnel" },
-  { id: "users" as const, label: "Users & Visitors", icon: Users, href: "/users" },
-  { id: "events" as const, label: "Live Stream", icon: Activity, href: "/events" },
-  { id: "setup" as const, label: "Install SDK", icon: Code2, href: "/setup" },
-  { id: "team" as const, label: "Team & Access", icon: UserPlus, href: "/team" },
+export interface NavItemConfig {
+  id: TabId;
+  label: string;
+  icon: CoreIconName;
+  href: string;
+  description: string;
+}
+
+export interface NavSection {
+  title: string;
+  items: NavItemConfig[];
+}
+
+export const NAV_SECTIONS: NavSection[] = [
+  {
+    title: "Intelligence",
+    items: [
+      {
+        id: "overview",
+        label: "Overview",
+        icon: "overview",
+        href: "/overview",
+        description: "Traffic, devices & goals",
+      },
+      {
+        id: "behavior",
+        label: "Behavior & Flows",
+        icon: "behavior",
+        href: "/behavior",
+        description: "Journeys, cohorts & scroll",
+      },
+      {
+        id: "performance",
+        label: "Vitals & Health",
+        icon: "speed",
+        href: "/performance",
+        description: "Web Vitals, forms & errors",
+      },
+      {
+        id: "special-events",
+        label: "Special Events",
+        icon: "autoAwesome",
+        href: "/special-events",
+        description: "Custom actions & goals",
+      },
+    ],
+  },
+  {
+    title: "Interactions",
+    items: [
+      {
+        id: "clicks",
+        label: "Click Tracking",
+        icon: "click",
+        href: "/clicks",
+        description: "Elements & outbound links",
+      },
+      {
+        id: "friction",
+        label: "Friction Signals",
+        icon: "warning",
+        href: "/friction",
+        description: "Rage & dead click diagnostics",
+      },
+      {
+        id: "heatmap",
+        label: "Click Heatmap",
+        icon: "heatmap",
+        href: "/heatmap",
+        description: "Spatial density map",
+      },
+      {
+        id: "funnel",
+        label: "Funnel Builder",
+        icon: "funnel",
+        href: "/funnel",
+        description: "Step conversion analysis",
+      },
+    ],
+  },
+  {
+    title: "Audience & Project",
+    items: [
+      {
+        id: "users",
+        label: "Users & Visitors",
+        icon: "users",
+        href: "/users",
+        description: "Sessions & user timelines",
+      },
+      {
+        id: "events",
+        label: "Live Stream",
+        icon: "activity",
+        href: "/events",
+        description: "Real-time event feed",
+      },
+      {
+        id: "settings",
+        label: "Settings",
+        icon: "settings",
+        href: "/settings",
+        description: "Project, team access, SDK & account",
+      },
+    ],
+  },
 ];
 
-export function DashboardSidebar({ activeTab: _activeTab, onTabChange: _onTabChange }: Props) {
-  const [mobileOpen, setMobileOpen] = useState(false);
+export const ALL_NAV_ITEMS = NAV_SECTIONS.flatMap((section) => section.items);
+
+export function DashboardSidebar({
+  mobileOpen = false,
+  onMobileClose,
+}: Props) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -78,80 +178,132 @@ export function DashboardSidebar({ activeTab: _activeTab, onTabChange: _onTabCha
     return params.toString();
   }, [searchParams]);
 
+  const drawerContent = (
+    <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
+      <Stack
+        direction="row"
+        sx={{
+          height: 64,
+          px: 2.25,
+          alignItems: "center",
+          justifyContent: "space-between",
+          flexShrink: 0,
+        }}
+      >
+        <Box
+          component={Link}
+          href={preservedQuery ? `/overview?${preservedQuery}` : "/overview"}
+          onClick={onMobileClose}
+          sx={{ textDecoration: "none", display: "inline-flex" }}
+        >
+          <BrandWordmark />
+        </Box>
+        {onMobileClose ? (
+          <CoreIconButton
+            icon="close"
+            size="small"
+            aria-label="Close navigation menu"
+            onClick={onMobileClose}
+            sx={{ display: { lg: "none" } }}
+          />
+        ) : null}
+      </Stack>
+
+      <Divider />
+
+      <Box sx={{ flex: 1, overflowY: "auto", px: 1.5, py: 1.5 }}>
+        {NAV_SECTIONS.map((section) => (
+          <List
+            key={section.title}
+            dense
+            disablePadding
+            subheader={
+              <ListSubheader disableSticky sx={{ px: 1.25, pt: 1 }}>
+                {section.title}
+              </ListSubheader>
+            }
+            sx={{ mb: 1 }}
+          >
+            {section.items.map((tab) => {
+              const isActive = pathname === tab.href;
+              const href = preservedQuery
+                ? `${tab.href}?${preservedQuery}`
+                : tab.href;
+
+              return (
+                <ListItemButton
+                  key={tab.id}
+                  component={Link}
+                  href={href}
+                  selected={isActive}
+                  onClick={onMobileClose}
+                  aria-current={isActive ? "page" : undefined}
+                >
+                  <ListItemIcon
+                    sx={{
+                      minWidth: 32,
+                      color: isActive ? "primary.light" : "text.secondary",
+                    }}
+                  >
+                    <CoreIcon name={tab.icon} size={18} />
+                  </ListItemIcon>
+                  <ListItemText
+                    primary={tab.label}
+                    slotProps={{
+                      primary: {
+                        variant: "body2",
+                        noWrap: true,
+                        sx: {
+                          fontWeight: isActive ? 600 : 500,
+                        },
+                      },
+                    }}
+                  />
+                </ListItemButton>
+              );
+            })}
+          </List>
+        ))}
+      </Box>
+
+      <Divider />
+      <Box sx={{ px: 2, py: 1.5 }}>
+        <CoreChip
+          size="small"
+          variant="outlined"
+          color="success"
+          icon={<CoreIcon name="checkCircle" size={14} />}
+          label="Ingestion active"
+        />
+      </Box>
+    </Box>
+  );
+
   return (
     <>
-      {/* Mobile Menu Button */}
-      <button
-        onClick={() => setMobileOpen(!mobileOpen)}
-        className="fixed bottom-4 right-4 z-50 rounded-full bg-indigo-600 p-4 text-white shadow-lg lg:hidden"
+      <Drawer
+        variant="temporary"
+        open={mobileOpen}
+        onClose={onMobileClose}
+        ModalProps={{ keepMounted: true }}
+        sx={{
+          display: { xs: "block", lg: "none" },
+          "& .MuiDrawer-paper": { width: SIDEBAR_WIDTH },
+        }}
       >
-        {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-      </button>
+        {drawerContent}
+      </Drawer>
 
-      {/* Mobile Backdrop */}
-      {mobileOpen && (
-        <div
-          className="fixed inset-0 z-30 bg-black/60 backdrop-blur-sm lg:hidden"
-          onClick={() => setMobileOpen(false)}
-        />
-      )}
-
-      {/* Sidebar */}
-      <aside
-        className={`fixed left-0 top-0 z-40 h-screen w-64 border-r border-zinc-800 bg-zinc-950 transition-transform lg:translate-x-0 ${
-          mobileOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
+      <Drawer
+        variant="permanent"
+        open
+        sx={{
+          display: { xs: "none", lg: "block" },
+          "& .MuiDrawer-paper": { width: SIDEBAR_WIDTH },
+        }}
       >
-        <div className="flex h-full flex-col">
-          {/* Logo */}
-          <div className="flex h-16 items-center gap-3 border-b border-zinc-800 px-6">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-400 ring-1 ring-indigo-500/30">
-              <Activity className="h-6 w-6" />
-            </div>
-            <div>
-              <h1 className="text-lg font-semibold tracking-tight text-white">
-                Pulse Analytics
-              </h1>
-            </div>
-          </div>
-
-          {/* Navigation */}
-          <nav className="flex-1 overflow-y-auto p-4">
-            <div className="space-y-1">
-              {tabs.map((tab) => {
-                const Icon = tab.icon;
-                const isActive = pathname === tab.href;
-
-                const href = preservedQuery ? `${tab.href}?${preservedQuery}` : tab.href;
-
-                return (
-                  <Link
-                    key={tab.id}
-                    href={href}
-                    onClick={() => setMobileOpen(false)}
-                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
-                      isActive
-                        ? "bg-indigo-500/15 text-indigo-300 ring-1 ring-indigo-500/30"
-                        : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200"
-                    }`}
-                  >
-                    <Icon className="h-5 w-5 shrink-0" />
-                    <span className="truncate">{tab.label}</span>
-                  </Link>
-                );
-              })}
-            </div>
-          </nav>
-
-          {/* Footer */}
-          <div className="border-t border-zinc-800 p-4">
-            <div className="text-xs text-zinc-500">
-              Self-hosted Analytics Platform
-            </div>
-          </div>
-        </div>
-      </aside>
+        {drawerContent}
+      </Drawer>
     </>
   );
 }
-

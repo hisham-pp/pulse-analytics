@@ -1,12 +1,25 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ElementType, ReactNode } from "react";
 import Box from "@mui/material/Box";
 import Card, { type CardProps } from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
+import Divider from "@mui/material/Divider";
+import Paper, { type PaperProps } from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import { CoreIcon, type CoreIconName } from "./CoreIcon";
 import { CoreText, type CoreTextTone } from "./CoreTypography";
+
+export type CorePaperProps<C extends ElementType = "div"> = PaperProps<
+  C,
+  { component?: C }
+>;
+export function CorePaper<C extends ElementType = "div">({
+  children,
+  ...rest
+}: CorePaperProps<C>) {
+  return <Paper {...rest}>{children}</Paper>;
+}
 
 export type CoreCardProps = CardProps;
 export function CoreCard({ children, sx, ...rest }: CoreCardProps) {
@@ -21,6 +34,7 @@ export function CoreSectionCard({
   title,
   subtitle,
   action,
+  footer,
   children,
   padding = 2.5,
   sx,
@@ -28,26 +42,30 @@ export function CoreSectionCard({
   title?: string;
   subtitle?: string;
   action?: ReactNode;
+  footer?: ReactNode;
   children: ReactNode;
   padding?: number;
   sx?: CardProps["sx"];
 }) {
   return (
-    <Card sx={{ height: "100%", ...sx }}>
-      <CardContent sx={{ p: padding, "&:last-child": { pb: padding } }}>
-        {(title || action) && (
+    <Card sx={{ height: "100%", display: "flex", flexDirection: "column", ...sx }}>
+      {(title || action) && (
+        <>
           <Stack
             direction="row"
             spacing={1.5}
             sx={{
-              alignItems: "flex-start",
+              alignItems: "center",
               justifyContent: "space-between",
-              mb: 2,
+              px: padding,
+              py: 1.75,
+              flexWrap: "wrap",
+              gap: 1,
             }}
           >
             <Box sx={{ minWidth: 0 }}>
               {title && (
-                <CoreText variant="subtitle2" component="h3">
+                <CoreText variant="subtitle2" component="h2">
                   {title}
                 </CoreText>
               )}
@@ -63,9 +81,26 @@ export function CoreSectionCard({
             </Box>
             {action ? <Box sx={{ flexShrink: 0 }}>{action}</Box> : null}
           </Stack>
-        )}
+          <Divider />
+        </>
+      )}
+      <CardContent
+        sx={{
+          p: padding,
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          "&:last-child": { pb: padding },
+        }}
+      >
         {children}
       </CardContent>
+      {footer ? (
+        <>
+          <Divider />
+          <Box sx={{ px: padding, py: 1.25 }}>{footer}</Box>
+        </>
+      ) : null}
     </Card>
   );
 }
@@ -98,14 +133,9 @@ export function CoreStatCard({
           </CoreText>
           <Box
             sx={{
+              color: "text.secondary",
               display: "inline-flex",
               alignItems: "center",
-              justifyContent: "center",
-              width: 28,
-              height: 28,
-              borderRadius: 1.5,
-              bgcolor: "rgba(99, 102, 241, 0.12)",
-              color: "primary.light",
               flexShrink: 0,
             }}
           >
@@ -119,7 +149,7 @@ export function CoreStatCard({
           sx={{
             alignItems: "baseline",
             justifyContent: "space-between",
-            mt: 1.25,
+            mt: 1,
           }}
         >
           <CoreText variant="h5" tone={tone} tabular sx={{ fontWeight: 700 }}>
@@ -132,6 +162,7 @@ export function CoreStatCard({
           <CoreText
             variant="caption"
             tone="secondary"
+            truncate
             sx={{ display: "block", mt: 0.5 }}
           >
             {subtitle}

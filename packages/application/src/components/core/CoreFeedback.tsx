@@ -9,6 +9,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import LinearProgress from "@mui/material/LinearProgress";
 import Skeleton from "@mui/material/Skeleton";
 import Tooltip, { type TooltipProps } from "@mui/material/Tooltip";
+import { CoreIcon } from "./CoreIcon";
 
 export type CoreChipProps = ChipProps;
 export function CoreChip({ size = "small", ...rest }: CoreChipProps) {
@@ -43,7 +44,7 @@ export function CoreProgressBar({
       sx={{
         height,
         borderRadius: height,
-        bgcolor: "rgba(148, 163, 184, 0.14)",
+        bgcolor: "rgba(255, 255, 255, 0.08)",
       }}
     />
   );
@@ -79,7 +80,7 @@ export function CoreSkeleton({
       variant="rounded"
       height={height}
       width={width}
-      sx={{ bgcolor: "rgba(148, 163, 184, 0.1)" }}
+      sx={{ bgcolor: "rgba(255, 255, 255, 0.08)" }}
     />
   );
 }
@@ -92,47 +93,13 @@ export function CoreLiveIndicator({
   label?: string;
 }) {
   return (
-    <Box
-      sx={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 0.75,
-        px: 1,
-        py: 0.35,
-        borderRadius: 1.5,
-        bgcolor: active
-          ? "rgba(16, 185, 129, 0.12)"
-          : "rgba(148, 163, 184, 0.1)",
-        border: `1px solid ${
-          active
-            ? "rgba(16, 185, 129, 0.3)"
-            : "rgba(148, 163, 184, 0.2)"
-        }`,
-      }}
-    >
-      <Box
-        component="span"
-        className={active ? "pulse-live-dot" : undefined}
-        sx={{
-          width: 7,
-          height: 7,
-          borderRadius: "50%",
-          bgcolor: active ? "success.main" : "text.secondary",
-        }}
-      />
-      {label ? (
-        <Box
-          component="span"
-          sx={{
-            fontSize: "0.72rem",
-            fontWeight: 600,
-            color: active ? "success.light" : "text.secondary",
-          }}
-        >
-          {label}
-        </Box>
-      ) : null}
-    </Box>
+    <Chip
+      size="small"
+      variant="outlined"
+      color={active ? "success" : "default"}
+      icon={<CoreIcon name={active ? "checkCircle" : "sync"} size={14} />}
+      label={label ?? (active ? "Active" : "Idle")}
+    />
   );
 }
 

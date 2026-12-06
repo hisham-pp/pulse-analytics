@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useDashboardContext } from "@/hooks/useDashboardContext";
 import { BrowserIcon, CountryFlag } from "@/components/AnalyticsIcons";
 import {
@@ -8,12 +9,15 @@ import {
   SpecialEventBadge,
 } from "@/components/SpecialEventBadge";
 import { TablePagination } from "@/components/TablePagination";
+import { CoreChip, CoreIcon, CoreTabs } from "@/components/core";
 import {
   useGetAnalyticsEventsQuery,
   useGetSpecialEventsQuery,
 } from "@/store/services/analyticsApi";
 
 export default function EventsPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const { selectedAppId, range, filters } = useDashboardContext();
   const [onlyCustom, setOnlyCustom] = useState(false);
   const [pageSize, setPageSize] = useState(25);
@@ -44,13 +48,14 @@ export default function EventsPage() {
       path: filters.path,
       referrer: filters.referrer,
       eventName: filters.eventName,
+      eventType: filters.eventType,
       onlyCustom,
       page: requestedPage,
       pageSize,
     },
     {
       skip: !selectedAppId,
-      pollingInterval: 5000,
+      pollingInterval: 8000,
       skipPollingIfUnfocused: true,
     },
   );
@@ -68,51 +73,42 @@ export default function EventsPage() {
   const total = data?.total ?? 0;
   const currentPage = data?.page ?? requestedPage;
 
+  function openVisitorTimeline(identity: string) {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("visitor", identity);
+    router.push(`/events?${params.toString()}`, { scroll: false });
+  }
+
   return (
-    <section className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
+    <section className="pulse-card p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <h2 className="text-sm font-semibold text-zinc-200">
-            Recent Events
-          </h2>
+          <h2 className="text-sm font-semibold text-white">Recent Events</h2>
           {total > 0 && (
-            <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-[11px] font-medium tabular-nums text-zinc-300">
+            <span className="rounded-full border border-slate-700 bg-slate-800/80 px-2 py-0.5 text-[11px] font-medium tabular-nums text-slate-200">
               {total.toLocaleString()}
             </span>
           )}
         </div>
         <div className="flex items-center gap-3">
-          <div className="flex rounded-lg border border-zinc-800 bg-zinc-950 p-0.5 text-xs">
-            <button
-              type="button"
-              onClick={() => setOnlyCustom(false)}
-              aria-pressed={!onlyCustom}
-              className={`rounded-md px-2.5 py-1 font-medium transition ${
-                !onlyCustom
-                  ? "bg-zinc-800 text-white"
-                  : "text-zinc-400 hover:text-zinc-200"
-              }`}
-            >
-              All Events
-            </button>
-            <button
-              type="button"
-              onClick={() => setOnlyCustom(true)}
-              aria-pressed={onlyCustom}
-              className={`rounded-md px-2.5 py-1 font-medium transition ${
-                onlyCustom
-                  ? "bg-indigo-500/20 text-indigo-300"
-                  : "text-zinc-400 hover:text-zinc-200"
-              }`}
-            >
-              Special Events Only
-            </button>
-          </div>
+          <CoreTabs
+            variant="pill"
+            value={onlyCustom ? "custom" : "all"}
+            onChange={(next) => setOnlyCustom(next === "custom")}
+            ariaLabel="Event filter"
+            options={[
+              { value: "all", label: "All Events" },
+              { value: "custom", label: "Special Events Only" },
+            ]}
+          />
           {isFetching && (
-            <div className="flex items-center gap-1.5 text-xs text-zinc-500">
-              <div className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" />
-              <span>Live</span>
-            </div>
+            <CoreChip
+              size="small"
+              variant="outlined"
+              color="success"
+              icon={<CoreIcon name="sync" size={14} spin />}
+              label="Live"
+            />
           )}
         </div>
       </div>
@@ -120,30 +116,44 @@ export default function EventsPage() {
         tabIndex={0}
         role="region"
         aria-label="Recent events table"
-        className="table-wrapper overflow-x-auto"
+        className="responsive-table-wrapper overflow-x-auto"
       >
-        <table className="w-full border-collapse text-left text-xs">
+        <table className="responsive-table w-full border-collapse text-left text-xs">
           <thead>
-            <tr className="border-b border-zinc-800 text-zinc-400">
-              <th className="py-2.5 pr-4 font-medium">Time</th>
-              <th className="py-2.5 pr-4 font-medium">Type</th>
-              <th className="py-2.5 pr-4 font-medium">Path</th>
-              <th className="py-2.5 pr-4 font-medium">Detail</th>
-              <th className="py-2.5 pr-4 font-medium">Country</th>
-              <th className="py-2.5 pr-4 font-medium">Browser</th>
-              <th className="py-2.5 font-medium">Visitor / User</th>
+            <tr className="border-b border-slate-800 text-slate-400">
+              <th scope="col" className="py-2.5 pr-4 font-medium">
+                Time
+              </th>
+              <th scope="col" className="py-2.5 pr-4 font-medium">
+                Type
+              </th>
+              <th scope="col" className="py-2.5 pr-4 font-medium">
+                Path
+              </th>
+              <th scope="col" className="py-2.5 pr-4 font-medium">
+                Detail
+              </th>
+              <th scope="col" className="py-2.5 pr-4 font-medium">
+                Country
+              </th>
+              <th scope="col" className="py-2.5 pr-4 font-medium">
+                Browser
+              </th>
+              <th scope="col" className="py-2.5 font-medium">
+                Visitor / User
+              </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-800/70">
+          <tbody className="divide-y divide-slate-800/70">
             {loading && !data ? (
               <tr>
-                <td colSpan={7} className="py-8 text-center text-zinc-500">
+                <td colSpan={7} className="py-8 text-center text-slate-500">
                   Loading...
                 </td>
               </tr>
             ) : events.length === 0 ? (
               <tr>
-                <td colSpan={7} className="py-8 text-center text-zinc-500">
+                <td colSpan={7} className="py-8 text-center text-slate-500">
                   {onlyCustom
                     ? "No special/custom events recorded in this range yet."
                     : "No events recorded yet."}
@@ -156,13 +166,17 @@ export default function EventsPage() {
                     ? specialEventMap.get(ev.event_name)
                     : undefined;
                 const propEntries = ev.props ? Object.entries(ev.props) : [];
+                const actorId = ev.user_id || ev.visitor_id;
 
                 return (
-                  <tr key={ev.id}>
-                    <td className="whitespace-nowrap py-2.5 pr-4 tabular-nums text-zinc-400">
+                  <tr key={ev.id} className="hover:bg-slate-800/30">
+                    <th
+                      scope="row"
+                      className="whitespace-nowrap py-2.5 pr-4 font-normal tabular-nums text-slate-400"
+                    >
                       {new Date(ev.created_at).toLocaleString()}
-                    </td>
-                    <td className="py-2.5 pr-4">
+                    </th>
+                    <td data-label="Type" className="py-2.5 pr-4">
                       {ev.event_type === "custom" && ev.event_name ? (
                         <SpecialEventBadge
                           definition={specialDef}
@@ -172,7 +186,7 @@ export default function EventsPage() {
                         />
                       ) : (
                         <span
-                          className={`rounded px-1.5 py-0.5 font-medium ${
+                          className={`whitespace-nowrap rounded-md px-1.5 py-0.5 font-medium ${
                             ev.event_type === "click"
                               ? "bg-emerald-500/15 text-emerald-300"
                               : ev.event_type === "pageview"
@@ -184,10 +198,16 @@ export default function EventsPage() {
                         </span>
                       )}
                     </td>
-                    <td className="py-2.5 pr-4 font-mono text-zinc-200">
+                    <td
+                      data-label="Path"
+                      className="py-2.5 pr-4 font-mono text-slate-200"
+                    >
                       {ev.path}
                     </td>
-                    <td className="max-w-xs truncate py-2.5 pr-4 text-zinc-400">
+                    <td
+                      data-label="Detail"
+                      className="max-w-xs truncate py-2.5 pr-4 text-slate-400"
+                    >
                       {ev.event_type === "click" ? (
                         `${ev.click_tag ?? ""} "${ev.click_text ?? ""}"`
                       ) : ev.event_type === "custom" ? (
@@ -196,7 +216,7 @@ export default function EventsPage() {
                             {ev.event_name}
                           </code>
                           {propEntries.length > 0 && (
-                            <span className="truncate text-[11px] text-zinc-500">
+                            <span className="truncate text-[11px] text-slate-500">
                               {propEntries
                                 .slice(0, 3)
                                 .map(([k, v]) => `${k}=${String(v)}`)
@@ -208,14 +228,20 @@ export default function EventsPage() {
                         ev.event_name || ev.title || "-"
                       )}
                     </td>
-                    <td className="py-2.5 pr-4 text-zinc-300">
+                    <td data-label="Country" className="py-2.5 pr-4 text-slate-300">
                       <CountryFlag country={ev.country} />
                     </td>
-                    <td className="py-2.5 pr-4 text-zinc-300">
+                    <td data-label="Browser" className="py-2.5 pr-4 text-slate-300">
                       <BrowserIcon browser={ev.browser} showName />
                     </td>
-                    <td className="max-w-[140px] truncate py-2.5 font-mono text-zinc-400">
-                      {ev.user_email || ev.user_id || ev.visitor_id}
+                    <td data-label="Visitor" className="max-w-[160px] py-2.5">
+                      <button
+                        type="button"
+                        onClick={() => openVisitorTimeline(actorId)}
+                        className="block max-w-full truncate font-mono text-indigo-300 hover:underline"
+                      >
+                        {ev.user_email || actorId}
+                      </button>
                     </td>
                   </tr>
                 );

@@ -1,7 +1,12 @@
 "use client";
 
-import { Target } from "lucide-react";
+import Box from "@mui/material/Box";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
+import { alpha } from "@mui/material/styles";
+import { CoreIcon } from "@/components/core/CoreIcon";
 import { CoreIconify } from "@/components/core/CoreIconify";
+import { CoreChip } from "@/components/core/CoreFeedback";
 import {
   DEFAULT_SPECIAL_EVENT_COLOR,
   DEFAULT_SPECIAL_EVENT_ICON,
@@ -23,28 +28,35 @@ export function SpecialEventIconBox({
   icon,
   color,
   size = 18,
-  boxSizeClass = "h-9 w-9",
+  boxSize = 36,
 }: {
   icon?: string | null;
   color?: string | null;
   size?: number;
-  boxSizeClass?: string;
+  boxSize?: number;
 }) {
   const resolvedColor = color || DEFAULT_SPECIAL_EVENT_COLOR;
   const resolvedIcon = icon || DEFAULT_SPECIAL_EVENT_ICON;
 
   return (
-    <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-lg border ${boxSizeClass}`}
-      style={{
-        backgroundColor: `${resolvedColor}1f`,
-        borderColor: `${resolvedColor}45`,
+    <Box
+      component="span"
+      aria-hidden="true"
+      sx={{
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flexShrink: 0,
+        width: boxSize,
+        height: boxSize,
+        borderRadius: 1,
+        bgcolor: alpha(resolvedColor, 0.12),
+        border: `1px solid ${alpha(resolvedColor, 0.3)}`,
         color: resolvedColor,
       }}
-      aria-hidden="true"
     >
       <CoreIconify icon={resolvedIcon} color={resolvedColor} size={size} />
-    </span>
+    </Box>
   );
 }
 
@@ -61,49 +73,86 @@ export function SpecialEventBadge({
 }) {
   if (!definition) {
     return (
-      <span className="inline-flex min-w-0 items-center gap-2">
+      <Stack
+        direction="row"
+        spacing={1}
+        sx={{ alignItems: "center", minWidth: 0, display: "inline-flex" }}
+      >
         <SpecialEventIconBox
           icon={DEFAULT_SPECIAL_EVENT_ICON}
           color="#f59e0b"
           size={compact ? 14 : 16}
-          boxSizeClass={compact ? "h-6 w-6" : "h-8 w-8"}
+          boxSize={compact ? 24 : 32}
         />
-        <span className="truncate font-mono text-xs text-amber-300">
+        <Typography
+          component="span"
+          variant="caption"
+          noWrap
+          sx={{
+            fontFamily: "ui-monospace, monospace",
+            color: "warning.light",
+          }}
+        >
           {eventName}
-        </span>
-      </span>
+        </Typography>
+      </Stack>
     );
   }
 
   return (
-    <span className="inline-flex min-w-0 items-center gap-2.5">
+    <Stack
+      direction="row"
+      spacing={1.25}
+      sx={{ alignItems: "center", minWidth: 0, display: "inline-flex" }}
+    >
       <SpecialEventIconBox
         icon={definition.icon}
         color={definition.color}
         size={compact ? 14 : 18}
-        boxSizeClass={compact ? "h-6 w-6" : "h-9 w-9"}
+        boxSize={compact ? 24 : 36}
       />
-      <span className="min-w-0">
-        <span className="flex items-center gap-1.5">
-          <span className="truncate font-medium text-zinc-100">
+      <Box component="span" sx={{ minWidth: 0 }}>
+        <Stack
+          direction="row"
+          spacing={0.75}
+          sx={{ alignItems: "center", minWidth: 0 }}
+        >
+          <Typography
+            component="span"
+            variant="body2"
+            noWrap
+            sx={{ fontWeight: 500, color: "text.primary" }}
+          >
             {definition.name}
-          </span>
+          </Typography>
           {definition.is_goal && (
-            <span
-              className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300 ring-1 ring-emerald-500/30"
+            <CoreChip
+              size="small"
+              color="success"
+              variant="outlined"
+              icon={<CoreIcon name="target" size={12} />}
+              label="Goal"
               title="Conversion Goal"
-            >
-              <Target className="h-2.5 w-2.5" aria-hidden="true" />
-              Goal
-            </span>
+              sx={{ height: 22, fontSize: "0.6875rem" }}
+            />
           )}
-        </span>
+        </Stack>
         {showKey && (
-          <code className="block truncate font-mono text-[11px] text-zinc-400">
+          <Typography
+            component="code"
+            variant="caption"
+            noWrap
+            sx={{
+              display: "block",
+              fontFamily: "ui-monospace, monospace",
+              color: "text.secondary",
+              fontSize: "0.7rem",
+            }}
+          >
             {definition.event_key}
-          </code>
+          </Typography>
         )}
-      </span>
-    </span>
+      </Box>
+    </Stack>
   );
 }

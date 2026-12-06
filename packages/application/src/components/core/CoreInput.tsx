@@ -6,6 +6,7 @@ import FormControlLabel from "@mui/material/FormControlLabel";
 import InputAdornment from "@mui/material/InputAdornment";
 import InputLabel from "@mui/material/InputLabel";
 import MenuItem from "@mui/material/MenuItem";
+import Radio, { type RadioProps } from "@mui/material/Radio";
 import Select, { type SelectChangeEvent } from "@mui/material/Select";
 import Switch from "@mui/material/Switch";
 import TextField, { type TextFieldProps } from "@mui/material/TextField";
@@ -73,6 +74,7 @@ export function CoreSelect({
   size = "small",
   minWidth = 140,
   fullWidth = false,
+  disabled = false,
   ariaLabel,
 }: {
   label?: string;
@@ -83,6 +85,7 @@ export function CoreSelect({
   size?: "small" | "medium";
   minWidth?: number | string;
   fullWidth?: boolean;
+  disabled?: boolean;
   ariaLabel?: string;
 }) {
   const labelId = useId();
@@ -94,6 +97,7 @@ export function CoreSelect({
     <FormControl
       size={size}
       fullWidth={fullWidth}
+      disabled={disabled}
       sx={{ minWidth: fullWidth ? undefined : minWidth }}
     >
       {label ? <InputLabel id={labelId}>{label}</InputLabel> : null}
@@ -118,6 +122,11 @@ export function CoreSelect({
       </Select>
     </FormControl>
   );
+}
+
+export type CoreRadioProps = RadioProps;
+export function CoreRadio(props: CoreRadioProps) {
+  return <Radio {...props} />;
 }
 
 export function CoreSwitch({

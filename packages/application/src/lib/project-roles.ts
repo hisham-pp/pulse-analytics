@@ -5,7 +5,7 @@ export interface ProjectRoleMeta {
   label: string;
   shortDescription: string;
   capabilities: string[];
-  badgeClass: string;
+  chipColor: "warning" | "primary" | "info" | "default";
 }
 
 export const PROJECT_ROLE_META: Record<ProjectRole, ProjectRoleMeta> = {
@@ -19,8 +19,7 @@ export const PROJECT_ROLE_META: Record<ProjectRole, ProjectRoleMeta> = {
       "Add, update roles, and remove members",
       "Delete project",
     ],
-    badgeClass:
-      "border-amber-500/40 bg-amber-500/15 text-amber-300",
+    chipColor: "warning",
   },
   admin: {
     value: "admin",
@@ -31,8 +30,7 @@ export const PROJECT_ROLE_META: Record<ProjectRole, ProjectRoleMeta> = {
       "Manage special events & project settings",
       "Add, update roles, and remove members",
     ],
-    badgeClass:
-      "border-indigo-500/40 bg-indigo-500/15 text-indigo-300",
+    chipColor: "primary",
   },
   editor: {
     value: "editor",
@@ -42,16 +40,14 @@ export const PROJECT_ROLE_META: Record<ProjectRole, ProjectRoleMeta> = {
       "View & export all analytics",
       "Manage special events & project settings",
     ],
-    badgeClass:
-      "border-cyan-500/40 bg-cyan-500/15 text-cyan-300",
+    chipColor: "info",
   },
   viewer: {
     value: "viewer",
     label: "Viewer",
     shortDescription: "Read-only access to dashboards, funnels, and exports.",
     capabilities: ["View & export all analytics"],
-    badgeClass:
-      "border-zinc-700 bg-zinc-800/80 text-zinc-300",
+    chipColor: "default",
   },
 };
 

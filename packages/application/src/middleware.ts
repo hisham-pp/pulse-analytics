@@ -4,8 +4,21 @@ import { NextResponse, type NextRequest } from "next/server";
 export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
-  // Never gate the public ingestion endpoint
-  if (pathname.startsWith("/api/collect")) {
+  // Never gate the public ingestion endpoint or SEO/PWA metadata assets
+  if (
+    pathname.startsWith("/api/collect") ||
+    pathname === "/robots.txt" ||
+    pathname === "/sitemap.xml" ||
+    pathname === "/manifest.webmanifest" ||
+    pathname === "/browserconfig.xml" ||
+    pathname === "/safari-pinned-tab.svg" ||
+    pathname === "/favicon.ico" ||
+    pathname.startsWith("/icons/") ||
+    pathname.startsWith("/opengraph-image") ||
+    pathname.startsWith("/twitter-image") ||
+    pathname.startsWith("/apple-icon") ||
+    pathname.startsWith("/icon")
+  ) {
     return NextResponse.next();
   }
 
@@ -67,6 +80,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|manifest.webmanifest|browserconfig.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|xml)$).*)",
   ],
 };

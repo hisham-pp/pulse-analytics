@@ -5,9 +5,8 @@ import Button, { type ButtonProps } from "@mui/material/Button";
 import IconButton, { type IconButtonProps } from "@mui/material/IconButton";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
-import ToggleButton from "@mui/material/ToggleButton";
-import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import { CoreIcon, type CoreIconName } from "./CoreIcon";
+import { CoreTabs } from "./CoreTabs";
 
 export interface CoreButtonProps extends ButtonProps {
   startIconName?: CoreIconName;
@@ -75,41 +74,14 @@ export function CoreToggleGroup<T extends string>({
   size?: "small" | "medium";
 }) {
   return (
-    <ToggleButtonGroup
-      exclusive
+    <CoreTabs
+      variant="pill"
       size={size}
       value={value}
-      aria-label={ariaLabel}
-      onChange={(_e, next) => {
-        if (next !== null) onChange(next as T);
-      }}
-      sx={{
-        backgroundColor: "rgba(9, 13, 22, 0.7)",
-        border: "1px solid rgba(148, 163, 184, 0.16)",
-        borderRadius: 2,
-        p: 0.25,
-        "& .MuiToggleButton-root": {
-          border: 0,
-          borderRadius: "6px !important",
-          px: 1.25,
-          py: 0.45,
-          fontSize: "0.75rem",
-          fontWeight: 600,
-          color: "text.secondary",
-          textTransform: "none",
-          "&.Mui-selected": {
-            backgroundColor: "rgba(99, 102, 241, 0.22)",
-            color: "primary.light",
-          },
-        },
-      }}
-    >
-      {options.map((opt) => (
-        <ToggleButton key={opt.value} value={opt.value}>
-          {opt.label}
-        </ToggleButton>
-      ))}
-    </ToggleButtonGroup>
+      options={options}
+      onChange={onChange}
+      ariaLabel={ariaLabel}
+    />
   );
 }
 

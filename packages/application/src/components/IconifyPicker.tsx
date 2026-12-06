@@ -1,8 +1,16 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { Loader2, Search } from "lucide-react";
-import { CoreIconify } from "@/components/core/CoreIconify";
+import Box from "@mui/material/Box";
+import Paper from "@mui/material/Paper";
+import Stack from "@mui/material/Stack";
+import {
+  CoreChip,
+  CoreIconify,
+  CoreSpinner,
+  CoreText,
+  CoreTextField,
+} from "@/components/core";
 import {
   CURATED_SPECIAL_ICONS,
   ICON_PREFIX_FILTERS,
@@ -59,93 +67,83 @@ export function IconifyPicker({ value, color, onChange }: Props) {
   }
 
   return (
-    <div className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-950/70 p-3.5">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative flex-1">
-          <label
-            htmlFor={searchInputId}
-            className="mb-1 block text-xs font-medium text-zinc-300"
-          >
-            Search Iconify Icons
-          </label>
-          <div className="relative">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500"
-              aria-hidden="true"
-            />
-            <input
-              id={searchInputId}
-              type="search"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search e.g. scan, camera, cart, rocket, sparkle..."
-              autoComplete="off"
-              autoCorrect="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              className="min-h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 py-2 pl-9 pr-9 text-sm text-white outline-none focus:border-indigo-500"
-            />
-            {isFetching && (
-              <Loader2
-                className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-indigo-400"
-                aria-hidden="true"
-              />
-            )}
-          </div>
-        </div>
+    <Paper variant="outlined" sx={{ p: 2, bgcolor: "background.default" }}>
+      <Stack spacing={1.5}>
+        <Box
+          sx={{
+            display: "grid",
+            gap: 1.5,
+            gridTemplateColumns: { xs: "1fr", sm: "1fr 220px" },
+            alignItems: "start",
+          }}
+        >
+          <CoreTextField
+            id={searchInputId}
+            type="search"
+            label="Search Iconify Icons"
+            fullWidth
+            startIcon="search"
+            endAdornmentNode={isFetching ? <CoreSpinner size={16} /> : undefined}
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Search e.g. scan, camera, cart, rocket..."
+            slotProps={{
+              htmlInput: {
+                autoComplete: "off",
+                autoCorrect: "off",
+                autoCapitalize: "none",
+                spellCheck: false,
+              },
+            }}
+          />
 
-        <div className="sm:w-52">
-          <label
-            htmlFor={customInputId}
-            className="mb-1 block text-xs font-medium text-zinc-300"
-          >
-            Selected Iconify ID
-          </label>
-          <input
+          <CoreTextField
             id={customInputId}
             type="text"
+            label="Selected Iconify ID"
+            fullWidth
             value={customInput}
             onChange={(e) => handleApplyCustom(e.target.value)}
             placeholder="lucide:scan-line"
-            autoComplete="off"
-            autoCorrect="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            className="min-h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 font-mono text-xs text-zinc-100 outline-none focus:border-indigo-500"
+            slotProps={{
+              htmlInput: {
+                autoComplete: "off",
+                autoCorrect: "off",
+                autoCapitalize: "none",
+                spellCheck: false,
+                style: { fontFamily: "ui-monospace, monospace", fontSize: "0.75rem" },
+              },
+            }}
           />
-        </div>
-      </div>
+        </Box>
 
-      {/* Icon set prefix filter */}
-      <div
-        role="group"
-        aria-label="Filter icon set"
-        className="flex flex-wrap gap-1.5"
-      >
-        {ICON_PREFIX_FILTERS.map((opt) => {
-          const active = prefix === opt.value;
-          return (
-            <button
-              key={opt.value || "all"}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setPrefix(opt.value)}
-              className={`min-h-8 rounded-md px-2.5 py-1 text-xs font-medium transition ${
-                active
-                  ? "bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-500/40"
-                  : "bg-zinc-900 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
-              }`}
-            >
-              {opt.label}
-            </button>
-          );
-        })}
-      </div>
+        <Stack
+          direction="row"
+          spacing={0.75}
+          useFlexGap
+          role="group"
+          aria-label="Filter icon set"
+          sx={{ flexWrap: "wrap" }}
+        >
+          {ICON_PREFIX_FILTERS.map((opt) => {
+            const active = prefix === opt.value;
+            return (
+              <CoreChip
+                key={opt.value || "all"}
+                variant="outlined"
+                clickable
+                color={active ? "primary" : "default"}
+                label={opt.label}
+                aria-pressed={active}
+                onClick={() => setPrefix(opt.value)}
+              />
+            );
+          })}
+        </Stack>
 
-      {/* Polite status announcement */}
-      <p className="text-[11px] text-zinc-400" aria-live="polite">
-        {statusText}
-      </p>
+        <CoreText variant="caption" tone="secondary" aria-live="polite">
+          {statusText}
+        </CoreText>
 
       {/* Icon results grid */}
       <div className="max-h-52 overflow-y-auto pr-1">
@@ -185,6 +183,7 @@ export function IconifyPicker({ value, color, onChange }: Props) {
           </div>
         )}
       </div>
-    </div>
+      </Stack>
+    </Paper>
   );
 }

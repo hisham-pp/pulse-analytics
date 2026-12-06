@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ElementType, ReactNode } from "react";
 import Box, { type BoxProps } from "@mui/material/Box";
 import Collapse, { type CollapseProps } from "@mui/material/Collapse";
 import Divider from "@mui/material/Divider";
@@ -8,8 +8,13 @@ import Grid, { type GridProps } from "@mui/material/Grid";
 import Stack, { type StackProps } from "@mui/material/Stack";
 import { CoreText } from "./CoreTypography";
 
-export type CoreBoxProps = BoxProps;
-export function CoreBox(props: CoreBoxProps) {
+export type CoreBoxProps<C extends ElementType = "div"> = BoxProps<
+  C,
+  { component?: C }
+>;
+export function CoreBox<C extends ElementType = "div">(
+  props: CoreBoxProps<C>,
+) {
   return <Box {...props} />;
 }
 

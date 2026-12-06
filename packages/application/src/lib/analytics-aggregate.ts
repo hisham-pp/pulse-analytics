@@ -9,10 +9,12 @@ import type {
   CustomEventSummaryItem,
   DashboardSummary,
   ErrorSummaryItem,
+  EventTypeBreakdownItem,
   FilterFacets,
   FormSummaryItem,
   FrictionItem,
   HeatmapPoint,
+  HourlyActivityPoint,
   OutboundSummaryItem,
   PathTransitionEdge,
   RouteWebVitalsItem,
@@ -23,6 +25,7 @@ import type {
   UtmAttributionItem,
   VisitorKindFilter,
   WebVitalSummaryItem,
+  WeekdayHourCell,
 } from "./types";
 
 export const RANGE_MS: Record<TimeRange, number> = {
@@ -350,19 +353,23 @@ export function resolveTimeZone(raw?: string | null): string {
 function extractDateParts(
   formatter: Intl.DateTimeFormat,
   date: Date,
-): { year: string; month: string; day: string; hour: string } {
+): { year: string; month: string; day: string; hour: string; weekday: string } {
   let year = "1970";
   let month = "01";
   let day = "01";
   let hour = "00";
+  let weekday = "Sun";
   for (const part of formatter.formatToParts(date)) {
     if (part.type === "year") year = part.value;
     else if (part.type === "month") month = part.value;
     else if (part.type === "day") day = part.value;
     else if (part.type === "hour") hour = part.value === "24" ? "00" : part.value;
+    else if (part.type === "weekday") weekday = part.value;
   }
-  return { year, month, day, hour };
+  return { year, month, day, hour, weekday };
 }
+
+const WEEKDAY_ORDER = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
 export function buildDashboardSummary({
   allEvents,
@@ -590,8 +597,31 @@ export function buildDashboardSummary({
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
+    weekday: "short",
     hourCycle: "h23",
   });
+
+  const hourlyBuckets = Array.from({ length: 24 }, (_, hour) => ({
+    hour,
+    label: `${String(hour).padStart(2, "0")}:00`,
+    pageviews: 0,
+    clicks: 0,
+    events: 0,
+    visitors: new Set<string>(),
+  }));
+  const punchcardGrid = Array.from({ length: 7 }, (_, dayIndex) =>
+    Array.from({ length: 24 }, (__, hour) => ({
+      dayIndex,
+      dayLabel: WEEKDAY_ORDER[dayIndex],
+      hour,
+      events: 0,
+      pageviews: 0,
+    })),
+  );
+  const eventTypeMap = new Map<
+    string,
+    { count: number; visitors: Set<string> }
+  >();
   const dayLabelFormatter = new Intl.DateTimeFormat("en-US", {
     timeZone: resolvedTz,
     month: "short",
@@ -677,7 +707,31 @@ export function buildDashboardSummary({
     sessions.add(ev.session_id);
     if (ev.user_id) identified.add(ev.user_id);
 
+    const evTypeEntry = eventTypeMap.get(ev.event_type) ?? {
+      count: 0,
+      visitors: new Set<string>(),
+    };
+    evTypeEntry.count += 1;
+    evTypeEntry.visitors.add(ev.visitor_id);
+    eventTypeMap.set(ev.event_type, evTypeEntry);
+
     const evDate = new Date(ev.created_at);
+    const evParts = extractDateParts(partsFormatter, evDate);
+    const evHour = Math.min(23, Math.max(0, Number.parseInt(evParts.hour, 10) || 0));
+    const evDayIndex = Math.max(
+      0,
+      WEEKDAY_ORDER.indexOf(evParts.weekday as (typeof WEEKDAY_ORDER)[number]),
+    );
+    const hb = hourlyBuckets[evHour];
+    hb.events += 1;
+    hb.visitors.add(ev.visitor_id);
+    if (ev.event_type === "pageview") hb.pageviews += 1;
+    else if (ev.event_type === "click") hb.clicks += 1;
+
+    const pc = punchcardGrid[evDayIndex][evHour];
+    pc.events += 1;
+    if (ev.event_type === "pageview") pc.pageviews += 1;
+
     const { key: bucketKey } = getBucketInfo(evDate);
     let tsEntry = tsMap.get(bucketKey);
     if (!tsEntry && firstBucketKey && lastBucketKey) {
@@ -1302,6 +1356,27 @@ export function buildDashboardSummary({
     .sort((a, b) => b.lastSeen.localeCompare(a.lastSeen))
     .slice(0, 1000);
 
+  const hourlyActivity: HourlyActivityPoint[] = hourlyBuckets.map((hb) => ({
+    hour: hb.hour,
+    label: hb.label,
+    pageviews: hb.pageviews,
+    clicks: hb.clicks,
+    events: hb.events,
+    visitors: hb.visitors.size,
+  }));
+
+  const weekdayHourHeatmap: WeekdayHourCell[] = punchcardGrid.flat();
+
+  const eventTypeBreakdown: EventTypeBreakdownItem[] = Array.from(
+    eventTypeMap.entries(),
+  )
+    .map(([eventType, entry]) => ({
+      eventType,
+      count: entry.count,
+      uniqueVisitors: entry.visitors.size,
+    }))
+    .sort((a, b) => b.count - a.count);
+
   return {
     totalPageviews,
     uniqueVisitors: visitors.size,
@@ -1319,6 +1394,9 @@ export function buildDashboardSummary({
     deadClickCount,
     errorCount,
     timeseries,
+    hourlyActivity,
+    weekdayHourHeatmap,
+    eventTypeBreakdown,
     topPages: finalizeBreakdown(pageMap),
     entryPages: finalizeBreakdown(entryPageMap),
     exitPages: finalizeBreakdown(exitPageMap),

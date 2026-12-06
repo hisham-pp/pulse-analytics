@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import Box from "@mui/material/Box";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
@@ -94,18 +94,32 @@ export function CoreDrawer({
   headerAction?: ReactNode;
   children: ReactNode;
 }) {
+  const titleId = useId();
+
   return (
     <Drawer
       anchor={anchor}
       open={open}
       onClose={onClose}
       slotProps={{
+        backdrop: {
+          sx: {
+            bgcolor: "rgba(0, 0, 0, 0.78)",
+            backdropFilter: "blur(4px)",
+          },
+        },
         paper: {
+          "aria-labelledby": titleId,
           sx: {
             width: { xs: "100%", sm: width },
             maxWidth: "100vw",
             display: "flex",
             flexDirection: "column",
+            ...(anchor === "right"
+              ? { borderLeft: "1px solid", borderRight: 0 }
+              : { borderRight: "1px solid", borderLeft: 0 }),
+            borderColor: "divider",
+            boxShadow: "-16px 0 48px rgba(0, 0, 0, 0.9)",
           },
         },
       }}
@@ -118,12 +132,13 @@ export function CoreDrawer({
           justifyContent: "space-between",
           px: 2.5,
           py: 2,
-          borderBottom: "1px solid rgba(148, 163, 184, 0.14)",
+          borderBottom: "1px solid",
+          borderColor: "divider",
           flexShrink: 0,
         }}
       >
         <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-          <CoreText variant="subtitle1" truncate>
+          <CoreText id={titleId} variant="subtitle1" truncate>
             {title}
           </CoreText>
           {subtitle ? (

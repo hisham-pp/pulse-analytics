@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import Box from "@mui/material/Box";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
 import { CoreIconify } from "@/components/core/CoreIconify";
 import {
   formatCountryName,
@@ -40,11 +43,23 @@ export function SiteFavicon({ domain }: { domain: string }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const mapped = resolveWebsiteIcon(domain);
 
+  const containerSx = {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: 20,
+    height: 20,
+    borderRadius: 0.75,
+    bgcolor: "rgba(255, 255, 255, 0.05)",
+    flexShrink: 0,
+    overflow: "hidden",
+  } as const;
+
   if (mapped) {
     return (
-      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-zinc-800/80">
+      <Box component="span" sx={containerSx}>
         <CoreIconify icon={mapped.icon} color={mapped.color} size={15} />
-      </span>
+      </Box>
     );
   }
 
@@ -55,14 +70,14 @@ export function SiteFavicon({ domain }: { domain: string }) {
 
   if (!faviconUrl || failedSrc === faviconUrl) {
     return (
-      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-zinc-800/80">
+      <Box component="span" sx={containerSx}>
         <CoreIconify category="website" value={domain} size={14} />
-      </span>
+      </Box>
     );
   }
 
   return (
-    <span className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded bg-zinc-800/80">
+    <Box component="span" sx={containerSx}>
       <Image
         src={faviconUrl}
         alt=""
@@ -70,9 +85,9 @@ export function SiteFavicon({ domain }: { domain: string }) {
         height={16}
         unoptimized
         onError={() => setFailedSrc(faviconUrl)}
-        className="h-4 w-4 rounded-xs object-contain"
+        style={{ width: 16, height: 16, objectFit: "contain" }}
       />
-    </span>
+    </Box>
   );
 }
 
@@ -86,10 +101,18 @@ export function CountryFlag({
   const label = formatCountryName(country);
 
   return (
-    <span className="inline-flex min-w-0 items-center gap-2">
+    <Stack
+      direction="row"
+      spacing={1}
+      sx={{ alignItems: "center", minWidth: 0, display: "inline-flex" }}
+    >
       <CoreIconify category="country" value={country} size={16} />
-      {showName && <span className="truncate">{label}</span>}
-    </span>
+      {showName && (
+        <Typography variant="inherit" noWrap>
+          {label}
+        </Typography>
+      )}
+    </Stack>
   );
 }
 
@@ -103,10 +126,18 @@ export function BrowserIcon({
   const label = browser?.trim() || "Unknown";
 
   return (
-    <span className="inline-flex min-w-0 items-center gap-2">
+    <Stack
+      direction="row"
+      spacing={1}
+      sx={{ alignItems: "center", minWidth: 0, display: "inline-flex" }}
+    >
       <CoreIconify category="browser" value={label} size={16} />
-      {showName && <span className="truncate">{label}</span>}
-    </span>
+      {showName && (
+        <Typography variant="inherit" noWrap>
+          {label}
+        </Typography>
+      )}
+    </Stack>
   );
 }
 
@@ -120,10 +151,18 @@ export function OsIcon({
   const label = os?.trim() || "Unknown";
 
   return (
-    <span className="inline-flex min-w-0 items-center gap-2">
+    <Stack
+      direction="row"
+      spacing={1}
+      sx={{ alignItems: "center", minWidth: 0, display: "inline-flex" }}
+    >
       <CoreIconify category="os" value={label} size={16} />
-      {showName && <span className="truncate">{label}</span>}
-    </span>
+      {showName && (
+        <Typography variant="inherit" noWrap>
+          {label}
+        </Typography>
+      )}
+    </Stack>
   );
 }
 
@@ -137,9 +176,17 @@ export function DeviceIcon({
   const label = device?.trim() || "desktop";
 
   return (
-    <span className="inline-flex min-w-0 items-center gap-2">
+    <Stack
+      direction="row"
+      spacing={1}
+      sx={{ alignItems: "center", minWidth: 0, display: "inline-flex" }}
+    >
       <CoreIconify category="device" value={label} size={15} />
-      {showName && <span className="truncate capitalize">{label}</span>}
-    </span>
+      {showName && (
+        <Typography variant="inherit" noWrap sx={{ textTransform: "capitalize" }}>
+          {label}
+        </Typography>
+      )}
+    </Stack>
   );
 }

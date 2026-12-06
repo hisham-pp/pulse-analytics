@@ -3,6 +3,7 @@
 import {
   createContext,
   useContext,
+  useId,
   useMemo,
   useState,
   type SyntheticEvent,
@@ -11,9 +12,12 @@ import Autocomplete, {
   type AutocompleteCloseReason,
   type AutocompleteProps,
 } from "@mui/material/Autocomplete";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Divider from "@mui/material/Divider";
 import Paper, { type PaperProps } from "@mui/material/Paper";
 import TextField from "@mui/material/TextField";
-import { Plus } from "lucide-react";
+import { CoreIcon } from "./CoreIcon";
 
 export interface DropdownAction {
   label: string;
@@ -32,21 +36,27 @@ function DropdownPaper({ children, ...paperProps }: PaperProps) {
     <Paper {...paperProps}>
       {children}
       {action && (
-        <div
-          className="border-t border-zinc-800 p-1.5"
-          onMouseDown={(e) => {
-            e.preventDefault();
-          }}
-        >
-          <button
-            type="button"
-            onClick={action.onAction}
-            className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm font-medium text-indigo-400 transition hover:bg-indigo-500/10 hover:text-indigo-300"
+        <>
+          <Divider />
+          <Box
+            sx={{ p: 0.75 }}
+            onMouseDown={(e) => {
+              e.preventDefault();
+            }}
           >
-            <Plus className="h-4 w-4 shrink-0" />
-            <span>{action.label}</span>
-          </button>
-        </div>
+            <Button
+              type="button"
+              fullWidth
+              size="small"
+              color="primary"
+              startIcon={<CoreIcon name="plus" size={16} />}
+              onClick={action.onAction}
+              sx={{ justifyContent: "flex-start" }}
+            >
+              {action.label}
+            </Button>
+          </Box>
+        </>
       )}
     </Paper>
   );
@@ -58,16 +68,25 @@ type CoreAutocompleteProps<T> = Omit<
 > & {
   placeholder?: string;
   dropdownAction?: DropdownAction;
+  inputId?: string;
+  inputName?: string;
+  ariaLabel?: string;
 };
 
 export function CoreAutocomplete<T>({
   placeholder = "Select option",
   dropdownAction,
+  inputId,
+  inputName,
+  ariaLabel,
   open: controlledOpen,
   onOpen,
   onClose,
   ...props
 }: CoreAutocompleteProps<T>) {
+  const generatedId = useId();
+  const resolvedInputId = inputId ?? `autocomplete-${generatedId}`;
+  const resolvedInputName = inputName ?? resolvedInputId;
   const [internalOpen, setInternalOpen] = useState(false);
 
   const isControlled = controlledOpen !== undefined;
@@ -106,71 +125,39 @@ export function CoreAutocomplete<T>({
   const autocomplete = (
     <Autocomplete
       {...props}
+      id={props.id ?? resolvedInputId}
       open={dropdownAction || isControlled ? open : undefined}
       onOpen={dropdownAction || onOpen ? handleOpen : undefined}
       onClose={dropdownAction || onClose ? handleClose : undefined}
-      slots={dropdownAction ? { ...props.slots, paper: DropdownPaper } : props.slots}
+      slots={
+        dropdownAction ? { ...props.slots, paper: DropdownPaper } : props.slots
+      }
       size="small"
       renderInput={(params) => (
         <TextField
           {...params}
+          name={resolvedInputName}
           placeholder={placeholder}
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              backgroundColor: "#18181b",
-              color: "#e4e4e7",
-              fontSize: "0.875rem",
-              "& fieldset": {
-                borderColor: "#3f3f46",
-              },
-              "&:hover fieldset": {
-                borderColor: "#52525b",
-              },
-              "&.Mui-focused fieldset": {
-                borderColor: "#6366f1",
-              },
-            },
-            "& .MuiInputBase-input": {
-              color: "#e4e4e7",
+          slotProps={{
+            ...params.slotProps,
+            htmlInput: {
+              ...params.slotProps.htmlInput,
+              id: resolvedInputId,
+              name: resolvedInputName,
+              autoComplete: "off",
+              "aria-label": ariaLabel ?? placeholder,
             },
           }}
         />
       )}
-      sx={{
-        "& .MuiAutocomplete-popupIndicator": {
-          color: "#a1a1aa",
-        },
-        "& .MuiAutocomplete-clearIndicator": {
-          color: "#a1a1aa",
-        },
-        ...props.sx,
-      }}
       slotProps={{
         ...props.slotProps,
         paper: {
           ...props.slotProps?.paper,
           sx: {
-            backgroundColor: "#18181b",
-            color: "#e4e4e7",
-            border: "1px solid #3f3f46",
+            borderColor: "rgba(255, 255, 255, 0.16)",
             "& .MuiAutocomplete-option": {
-              fontSize: "0.875rem",
-              "&:hover": {
-                backgroundColor: "#27272a",
-              },
-              "&.Mui-focused": {
-                backgroundColor: "#27272a",
-              },
-              '&[aria-selected="true"]': {
-                backgroundColor: "#3f3f46",
-                "&:hover": {
-                  backgroundColor: "#52525b",
-                },
-              },
-            },
-            "& .MuiAutocomplete-noOptions": {
-              fontSize: "0.875rem",
-              color: "#a1a1aa",
+              fontSize: "0.8125rem",
             },
           },
         },

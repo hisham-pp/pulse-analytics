@@ -1,217 +1,290 @@
 "use client";
 
-import { TrendingUp, TrendingDown, Users, Activity, ArrowRight } from "lucide-react";
-import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from "recharts";
+import { useMemo, useState } from "react";
+import Box from "@mui/material/Box";
+import Grid from "@mui/material/Grid";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
+import { useTheme } from "@mui/material/styles";
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import type {
+  ActivityPoint,
+  BreakdownItem,
+  CohortRow,
+  PathTransitionEdge,
+  ScrollPageItem,
+  UtmAttributionItem,
+} from "@/lib/types";
+import {
+  ChartCard,
+  ChartLegendPills,
+  ChartTooltipContent,
+  type SeriesConfig,
+} from "@/components/charts/ChartCard";
+import {
+  EntryExitComparisonChart,
+  PathFlowDiagram,
+} from "@/components/charts/PathFlowDiagram";
+import {
+  CohortRetentionMatrix,
+  ScrollDepthChart,
+} from "@/components/charts/CohortAndScrollCharts";
+import { CoreStatCard } from "@/components/core/CoreCard";
+import { CoreChip } from "@/components/core/CoreFeedback";
+import { CoreIcon } from "@/components/core/CoreIcon";
 
 interface BehaviorMetrics {
   bounceRate: number;
   avgSessionDepth: number;
   newVisitors: number;
   returningVisitors: number;
-  activitySeries: Array<{ day: string; dau: number; wau: number; mau: number }>;
-  entryPages: Array<{ label: string; count: number; uniqueVisitors: number }>;
-  exitPages: Array<{ label: string; count: number; uniqueVisitors: number }>;
-  pathTransitions: Array<{ fromPath: string; toPath: string; count: number }>;
+  avgActiveMs?: number;
+  avgDurationMs?: number;
+  activitySeries: ActivityPoint[];
+  cohorts?: CohortRow[];
+  scrollByPage?: ScrollPageItem[];
+  utmAttribution?: UtmAttributionItem[];
+  entryPages: BreakdownItem[];
+  exitPages: BreakdownItem[];
+  pathTransitions: PathTransitionEdge[];
 }
 
 interface Props {
   metrics: BehaviorMetrics;
 }
 
-function MetricCard({
-  title,
-  value,
-  change,
-  icon: Icon,
-  format = "number",
-}: {
-  title: string;
-  value: number;
-  change?: number;
-  icon: React.ElementType;
-  format?: "number" | "percent";
-}) {
-  const formatted =
-    format === "percent" ? `${value.toFixed(1)}%` : value.toLocaleString();
-
-  return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-sm text-zinc-400">{title}</p>
-          <p className="mt-2 text-3xl font-semibold text-white">{formatted}</p>
-          {change !== undefined && (
-            <div className="mt-2 flex items-center gap-1 text-sm">
-              {change > 0 ? (
-                <TrendingUp className="h-4 w-4 text-green-400" />
-              ) : (
-                <TrendingDown className="h-4 w-4 text-red-400" />
-              )}
-              <span
-                className={change > 0 ? "text-green-400" : "text-red-400"}
-              >
-                {Math.abs(change).toFixed(1)}%
-              </span>
-            </div>
-          )}
-        </div>
-        <div className="rounded-lg bg-indigo-500/15 p-3">
-          <Icon className="h-6 w-6 text-indigo-400" />
-        </div>
-      </div>
-    </div>
-  );
+function formatDuration(ms: number): string {
+  if (!ms || ms <= 0) return "0s";
+  const sec = Math.round(ms / 1000);
+  if (sec < 60) return `${sec}s`;
+  const min = Math.floor(sec / 60);
+  const rem = sec % 60;
+  return `${min}m ${rem}s`;
 }
 
 export function BehaviorTab({ metrics }: Props) {
+  const theme = useTheme();
+  const [visibleActivity, setVisibleActivity] = useState<Set<string>>(
+    () => new Set(["dau", "wau", "mau"]),
+  );
+
+  const activitySeriesMeta = useMemo(
+    () =>
+      [
+        { key: "mau", label: "MAU (30d)", color: theme.palette.warning.main },
+        { key: "wau", label: "WAU (7d)", color: theme.palette.success.main },
+        { key: "dau", label: "DAU (1d)", color: theme.palette.primary.light },
+      ] as const,
+    [theme.palette],
+  );
+
+  const latestActivity = metrics.activitySeries[metrics.activitySeries.length - 1];
+  const stickiness =
+    latestActivity && latestActivity.mau > 0
+      ? Math.round((latestActivity.dau / latestActivity.mau) * 100)
+      : 0;
+
+  const totalTrackedVisitors = metrics.newVisitors + metrics.returningVisitors;
+  const returningShare =
+    totalTrackedVisitors > 0
+      ? Math.round((metrics.returningVisitors / totalTrackedVisitors) * 100)
+      : 0;
+
+  const seriesPills: SeriesConfig[] = useMemo(
+    () =>
+      activitySeriesMeta.map((s) => ({
+        key: s.key,
+        label: s.label,
+        color: s.color,
+        total: latestActivity ? latestActivity[s.key] : 0,
+      })),
+    [activitySeriesMeta, latestActivity],
+  );
+
+  function toggleActivityKey(key: string) {
+    setVisibleActivity((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) {
+        if (next.size > 1) next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+  }
+
   return (
-    <div className="space-y-6">
-      {/* Key Metrics */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricCard
-          title="Bounce Rate"
-          value={metrics.bounceRate}
-          icon={TrendingDown}
-          format="percent"
-        />
-        <MetricCard
-          title="Avg Session Depth"
-          value={metrics.avgSessionDepth}
-          icon={Activity}
-        />
-        <MetricCard
-          title="New Visitors"
-          value={metrics.newVisitors}
-          icon={Users}
-        />
-        <MetricCard
-          title="Returning Visitors"
-          value={metrics.returningVisitors}
-          icon={Users}
-        />
-      </div>
+    <Stack spacing={3}>
+      {/* Behavioral KPIs */}
+      <Grid container spacing={2}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+          <CoreStatCard
+            label="Bounce Rate"
+            value={`${metrics.bounceRate.toFixed(1)}%`}
+            subtitle="Single-page sessions"
+            icon="trendingDown"
+          />
+        </Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+          <CoreStatCard
+            label="Avg Session Depth"
+            value={metrics.avgSessionDepth.toFixed(2)}
+            subtitle="Pageviews per session"
+            icon="layers"
+          />
+        </Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+          <CoreStatCard
+            label="Returning vs New"
+            value={`${returningShare}%`}
+            subtitle={`${metrics.returningVisitors.toLocaleString()} returning · ${metrics.newVisitors.toLocaleString()} new`}
+            icon="users"
+          />
+        </Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+          <CoreStatCard
+            label="Stickiness & Active Time"
+            value={`${stickiness}%`}
+            subtitle={`DAU/MAU · Active ${formatDuration(metrics.avgActiveMs ?? 0)}`}
+            icon="clock"
+          />
+        </Grid>
+      </Grid>
 
       {/* DAU/WAU/MAU Chart */}
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
-        <h3 className="mb-4 text-sm font-semibold text-zinc-200">
-          Active Users (DAU / WAU / MAU)
-        </h3>
-        <ResponsiveContainer width="100%" height={300}>
-          <AreaChart data={metrics.activitySeries}>
-            <defs>
-              <linearGradient id="dau" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#818cf8" stopOpacity={0.3} />
-                <stop offset="95%" stopColor="#818cf8" stopOpacity={0} />
-              </linearGradient>
-              <linearGradient id="wau" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#34d399" stopOpacity={0.3} />
-                <stop offset="95%" stopColor="#34d399" stopOpacity={0} />
-              </linearGradient>
-              <linearGradient id="mau" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#fbbf24" stopOpacity={0.3} />
-                <stop offset="95%" stopColor="#fbbf24" stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
-            <XAxis
-              dataKey="day"
-              stroke="#71717a"
-              tick={{ fontSize: 12 }}
-              tickFormatter={(value) => new Date(value).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-            />
-            <YAxis stroke="#71717a" tick={{ fontSize: 12 }} />
-            <Tooltip
-              contentStyle={{
-                backgroundColor: "#18181b",
-                border: "1px solid #27272a",
-                borderRadius: "8px",
-                color: "#fafafa",
+      <ChartCard
+        title="Active Users (DAU / WAU / MAU)"
+        subtitle="Rolling 1-day, 7-day, and 30-day unique active visitors"
+        icon={<CoreIcon name="activity" size="small" />}
+        action={
+          <CoreChip
+            size="small"
+            variant="outlined"
+            color="primary"
+            label={`Stickiness: ${stickiness}%`}
+          />
+        }
+        footer={
+          <ChartLegendPills
+            series={seriesPills}
+            visibleKeys={visibleActivity}
+            onToggle={toggleActivityKey}
+          />
+        }
+      >
+        <Box sx={{ height: 288, width: "100%" }}>
+          {metrics.activitySeries.length > 0 ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart
+                data={metrics.activitySeries}
+                margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
+              >
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke={theme.palette.divider}
+                  vertical={false}
+                />
+                <XAxis
+                  dataKey="day"
+                  stroke={theme.palette.text.secondary}
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={{ stroke: theme.palette.divider }}
+                  minTickGap={24}
+                  interval="preserveStartEnd"
+                  tickFormatter={(value: string) =>
+                    new Date(`${value}T00:00:00Z`).toLocaleDateString("en-US", {
+                      month: "short",
+                      day: "numeric",
+                      timeZone: "UTC",
+                    })
+                  }
+                />
+                <YAxis
+                  stroke={theme.palette.text.secondary}
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                  allowDecimals={false}
+                />
+                <Tooltip
+                  content={
+                    <ChartTooltipContent
+                      labelFormatter={(v) =>
+                        new Date(`${String(v)}T00:00:00Z`).toLocaleDateString(
+                          "en-US",
+                          {
+                            weekday: "short",
+                            month: "short",
+                            day: "numeric",
+                            timeZone: "UTC",
+                          },
+                        )
+                      }
+                    />
+                  }
+                />
+                {activitySeriesMeta
+                  .filter((s) => visibleActivity.has(s.key))
+                  .map((s) => (
+                    <Area
+                      key={s.key}
+                      type="monotone"
+                      dataKey={s.key}
+                      stroke={s.color}
+                      strokeWidth={2}
+                      fillOpacity={0.12}
+                      fill={s.color}
+                      name={s.label}
+                      dot={false}
+                    />
+                  ))}
+              </AreaChart>
+            </ResponsiveContainer>
+          ) : (
+            <Box
+              sx={{
+                height: "100%",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
               }}
-            />
-            <Area
-              type="monotone"
-              dataKey="mau"
-              stroke="#fbbf24"
-              fillOpacity={1}
-              fill="url(#mau)"
-              name="MAU"
-            />
-            <Area
-              type="monotone"
-              dataKey="wau"
-              stroke="#34d399"
-              fillOpacity={1}
-              fill="url(#wau)"
-              name="WAU"
-            />
-            <Area
-              type="monotone"
-              dataKey="dau"
-              stroke="#818cf8"
-              fillOpacity={1}
-              fill="url(#dau)"
-              name="DAU"
-            />
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
-
-      {/* Entry & Exit Pages */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
-          <h3 className="mb-4 text-sm font-semibold text-zinc-200">
-            Top Entry Pages
-          </h3>
-          <div className="space-y-2">
-            {metrics.entryPages.slice(0, 10).map((page, idx) => (
-              <div key={idx} className="flex items-center justify-between text-sm">
-                <code className="truncate text-indigo-300">{page.label}</code>
-                <span className="font-semibold text-zinc-200">{page.count}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
-          <h3 className="mb-4 text-sm font-semibold text-zinc-200">
-            Top Exit Pages
-          </h3>
-          <div className="space-y-2">
-            {metrics.exitPages.slice(0, 10).map((page, idx) => (
-              <div key={idx} className="flex items-center justify-between text-sm">
-                <code className="truncate text-indigo-300">{page.label}</code>
-                <span className="font-semibold text-zinc-200">{page.count}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Page Flow */}
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
-        <h3 className="mb-4 text-sm font-semibold text-zinc-200">
-          Top Page Transitions
-        </h3>
-        <div className="space-y-2">
-          {metrics.pathTransitions.slice(0, 15).map((transition, idx) => (
-            <div
-              key={idx}
-              className="flex items-center gap-3 rounded-lg bg-zinc-800/50 p-3"
             >
-              <code className="flex-1 truncate text-xs text-indigo-300">
-                {transition.fromPath}
-              </code>
-              <ArrowRight className="h-4 w-4 shrink-0 text-zinc-500" />
-              <code className="flex-1 truncate text-xs text-purple-300">
-                {transition.toPath}
-              </code>
-              <span className="shrink-0 font-semibold text-zinc-200">
-                {transition.count}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
+              <Typography variant="body2" color="text.secondary">
+                No active user history recorded in this range yet.
+              </Typography>
+            </Box>
+          )}
+        </Box>
+      </ChartCard>
+
+      {/* Interactive User Navigation Flow Diagram */}
+      <PathFlowDiagram transitions={metrics.pathTransitions} />
+
+      {/* Entry/Exit Paired Bar + Weekly Cohort Retention Matrix */}
+      <Grid container spacing={2}>
+        <Grid size={{ xs: 12, lg: 6 }}>
+          <EntryExitComparisonChart
+            entryPages={metrics.entryPages}
+            exitPages={metrics.exitPages}
+            utmAttribution={metrics.utmAttribution}
+          />
+        </Grid>
+        <Grid size={{ xs: 12, lg: 6 }}>
+          <CohortRetentionMatrix cohorts={metrics.cohorts ?? []} />
+        </Grid>
+      </Grid>
+
+      {/* Scroll Depth & Page Dwell Time */}
+      <ScrollDepthChart scrollByPage={metrics.scrollByPage ?? []} />
+    </Stack>
   );
 }

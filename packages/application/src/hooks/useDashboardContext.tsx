@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import type { FilterState } from "@/components/GlobalFilters";
 import type { TimeRange } from "@/lib/types";
 import { useGetAnalyticsSummaryQuery } from "@/store/services/analyticsApi";
@@ -11,7 +11,6 @@ export type { TimeRange };
 const VALID_RANGES: ReadonlySet<string> = new Set(["24h", "7d", "30d", "90d"]);
 
 export function useDashboardContext() {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -29,6 +28,7 @@ export function useDashboardContext() {
   const path = searchParams.get("path");
   const referrer = searchParams.get("referrer");
   const eventName = searchParams.get("eventName");
+  const eventType = searchParams.get("eventType");
 
   const filters = useMemo<FilterState>(
     () => ({
@@ -40,13 +40,14 @@ export function useDashboardContext() {
       path,
       referrer,
       eventName,
+      eventType,
     }),
-    [country, browser, os, device, utmSource, path, referrer, eventName],
+    [country, browser, os, device, utmSource, path, referrer, eventName, eventType],
   );
 
   const toggleFilter = useCallback(
     (key: keyof FilterState, value: string) => {
-      const current = searchParams.toString();
+      const current = window.location.search.replace(/^\?/, "");
       const params = new URLSearchParams(current);
       if (params.get(key) === value) {
         params.delete(key);
@@ -55,12 +56,11 @@ export function useDashboardContext() {
       }
       const next = params.toString();
       if (next !== current) {
-        router.replace(next ? `${pathname}?${next}` : pathname, {
-          scroll: false,
-        });
+        const nextUrl = next ? `${pathname}?${next}` : pathname;
+        window.history.replaceState(null, "", nextUrl);
       }
     },
-    [pathname, router, searchParams],
+    [pathname],
   );
 
   return {
@@ -86,6 +86,7 @@ export function useDashboardSummary(pollingInterval = 10000) {
       path: filters.path,
       referrer: filters.referrer,
       eventName: filters.eventName,
+      eventType: filters.eventType,
     },
     {
       skip: !selectedAppId,

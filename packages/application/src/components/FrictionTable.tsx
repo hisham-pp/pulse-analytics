@@ -5,17 +5,7 @@ import {
   TablePagination,
   useClientPagination,
 } from "@/components/TablePagination";
-
-interface FrictionItem {
-  signal: "rage_click" | "dead_click";
-  selector: string;
-  tag: string;
-  text: string;
-  path: string;
-  count: number;
-  uniqueVisitors: number;
-  lastSeen: string;
-}
+import type { FrictionItem } from "@/lib/types";
 
 interface Props {
   items: FrictionItem[];
@@ -34,105 +24,132 @@ export function FrictionTable({ items, onViewDetails }: Props) {
 
   if (items.length === 0) {
     return (
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-12 text-center">
-        <AlertTriangle className="mx-auto h-12 w-12 text-zinc-600" />
-        <p className="mt-3 text-sm text-zinc-400">No friction signals detected</p>
-        <p className="mt-1 text-xs text-zinc-500">
-          Rage clicks and dead clicks will appear here
+      <div className="pulse-card p-12 text-center">
+        <AlertTriangle className="mx-auto h-12 w-12 text-slate-600" aria-hidden="true" />
+        <p className="mt-3 text-sm font-medium text-slate-300">
+          No friction signals detected
+        </p>
+        <p className="mt-1 text-xs text-slate-500">
+          Rage clicks and dead clicks will appear here when encountered
         </p>
       </div>
     );
   }
 
   return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
+    <div className="pulse-card p-5">
+      <div className="mb-4 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <h2 className="text-sm font-semibold text-white">
+            Detected Friction Signals
+          </h2>
+          <span className="rounded-full border border-slate-700 bg-slate-800/80 px-2 py-0.5 text-[11px] font-medium tabular-nums text-slate-200">
+            {totalItems.toLocaleString()}
+          </span>
+        </div>
+        <span className="text-[11px] text-slate-400">
+          Click a row to inspect details
+        </span>
+      </div>
+
       <div
         tabIndex={0}
         role="region"
         aria-label="Friction signals table"
-        className="overflow-x-auto"
+        className="responsive-table-wrapper overflow-x-auto"
       >
-        <table className="w-full text-sm">
-          <thead className="border-b border-zinc-800 bg-zinc-900/80">
+        <table className="responsive-table w-full text-xs">
+          <thead className="border-b border-slate-800 text-slate-400">
             <tr>
-              <th className="px-4 py-3 text-left text-xs font-medium text-zinc-400">
+              <th scope="col" className="px-3 py-3 text-left font-medium">
                 Signal
               </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-zinc-400">
+              <th scope="col" className="px-3 py-3 text-left font-medium">
                 Element
               </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-zinc-400">
+              <th scope="col" className="px-3 py-3 text-left font-medium">
                 Selector
               </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-zinc-400">
+              <th scope="col" className="px-3 py-3 text-left font-medium">
                 Page
               </th>
-              <th className="px-4 py-3 text-right text-xs font-medium text-zinc-400">
+              <th scope="col" className="px-3 py-3 text-right font-medium">
                 Count
               </th>
-              <th className="px-4 py-3 text-right text-xs font-medium text-zinc-400">
+              <th scope="col" className="px-3 py-3 text-right font-medium">
                 Visitors
               </th>
-              <th className="px-4 py-3 text-right text-xs font-medium text-zinc-400">
+              <th scope="col" className="px-3 py-3 text-right font-medium">
                 Last Seen
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-800">
+          <tbody className="divide-y divide-slate-800/70">
             {paginatedItems.map((item, idx) => (
               <tr
                 key={`${item.signal}-${item.path}-${item.selector}-${idx}`}
-                className="transition hover:bg-zinc-800/50 cursor-pointer"
+                className="cursor-pointer transition hover:bg-slate-800/40"
                 onClick={() => onViewDetails?.(item)}
               >
-                <td className="px-4 py-3">
+                <th scope="row" className="px-3 py-3 text-left font-normal">
                   <div className="flex items-center gap-2">
                     {item.signal === "rage_click" ? (
                       <>
-                        <MousePointer2 className="h-4 w-4 text-red-400" />
-                        <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-xs font-medium text-red-400">
+                        <MousePointer2
+                          className="h-4 w-4 shrink-0 text-rose-400"
+                          aria-hidden="true"
+                        />
+                        <span className="whitespace-nowrap rounded-full border border-rose-500/30 bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-medium text-rose-300">
                           Rage Click
                         </span>
                       </>
                     ) : (
                       <>
-                        <MousePointer2 className="h-4 w-4 text-yellow-400" />
-                        <span className="rounded-full bg-yellow-500/15 px-2 py-0.5 text-xs font-medium text-yellow-400">
+                        <MousePointer2
+                          className="h-4 w-4 shrink-0 text-amber-400"
+                          aria-hidden="true"
+                        />
+                        <span className="whitespace-nowrap rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-medium text-amber-300">
                           Dead Click
                         </span>
                       </>
                     )}
                   </div>
-                </td>
-                <td className="px-4 py-3">
-                  <div>
-                    <div className="font-medium text-zinc-200">
-                      {item.tag}
+                </th>
+                <td data-label="Element" className="px-3 py-3">
+                  <div className="font-medium text-slate-200">&lt;{item.tag}&gt;</div>
+                  {item.text && (
+                    <div className="mt-0.5 max-w-xs truncate text-[11px] text-slate-500">
+                      &quot;{item.text}&quot;
                     </div>
-                    {item.text && (
-                      <div className="mt-0.5 text-xs text-zinc-500 truncate max-w-xs">
-                        &quot;{item.text}&quot;
-                      </div>
-                    )}
-                  </div>
+                  )}
                 </td>
-                <td className="px-4 py-3">
-                  <code className="text-xs font-mono text-purple-300">
+                <td data-label="Selector" className="px-3 py-3">
+                  <code className="max-w-xs truncate font-mono text-[11px] text-purple-300">
                     {item.selector}
                   </code>
                 </td>
-                <td className="px-4 py-3">
-                  <code className="text-xs font-mono text-indigo-300">
+                <td data-label="Page" className="px-3 py-3">
+                  <code className="font-mono text-[11px] text-indigo-300">
                     {item.path}
                   </code>
                 </td>
-                <td className="px-4 py-3 text-right font-semibold text-zinc-200">
-                  {item.count}
+                <td
+                  data-label="Count"
+                  className="px-3 py-3 text-right font-semibold tabular-nums text-white"
+                >
+                  {item.count.toLocaleString()}
                 </td>
-                <td className="px-4 py-3 text-right text-zinc-400">
-                  {item.uniqueVisitors}
+                <td
+                  data-label="Visitors"
+                  className="px-3 py-3 text-right tabular-nums text-slate-300"
+                >
+                  {item.uniqueVisitors.toLocaleString()}
                 </td>
-                <td className="px-4 py-3 text-right text-xs text-zinc-500">
+                <td
+                  data-label="Last Seen"
+                  className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-slate-400"
+                >
                   {new Date(item.lastSeen).toLocaleDateString()}
                 </td>
               </tr>

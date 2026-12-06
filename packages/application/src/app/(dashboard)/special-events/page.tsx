@@ -17,12 +17,16 @@ import {
 import {
   Area,
   AreaChart,
+  Bar,
+  BarChart,
   CartesianGrid,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
+import { ChartCard, ChartTooltipContent } from "@/components/charts/ChartCard";
+import { SPECIAL_EVENT_CATEGORIES } from "@/lib/special-events";
 import { SpecialEventBadge } from "@/components/SpecialEventBadge";
 import {
   TablePagination,
@@ -96,6 +100,28 @@ export default function SpecialEventsPage() {
     [specialEvents],
   );
 
+  const categoryLabelMap = useMemo(
+    () =>
+      new Map<string, string>(
+        SPECIAL_EVENT_CATEGORIES.map((c) => [c.value, c.label]),
+      ),
+    [],
+  );
+
+  const eventComparisonBars = useMemo(() => {
+    return specialEvents
+      .map((ev) => {
+        const stats = statsByEventName.get(ev.event_key);
+        return {
+          name: ev.name,
+          triggers: stats?.count ?? 0,
+          visitors: stats?.uniqueVisitors ?? 0,
+        };
+      })
+      .sort((a, b) => b.triggers - a.triggers)
+      .slice(0, 8);
+  }, [specialEvents, statsByEventName]);
+
   const {
     page,
     pageSize,
@@ -162,12 +188,12 @@ export default function SpecialEventsPage() {
       {/* Page Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-white">
+          <h2 className="text-base font-semibold tracking-tight text-white">
             Special Events &amp; Goals
-          </h1>
-          <p className="mt-1 text-xs text-zinc-400">
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-400">
             Configure custom event IDs for{" "}
-            <span className="font-medium text-zinc-200">
+            <span className="font-medium text-slate-200">
               {currentApp?.name ?? "this project"}
             </span>{" "}
             with Iconify icons, expected properties, and conversion goals.
@@ -192,111 +218,193 @@ export default function SpecialEventsPage() {
 
       {/* KPI Cards */}
       <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-          <div className="flex items-center justify-between text-xs text-zinc-400">
+        <div className="pulse-card pulse-card-interactive p-4">
+          <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Configured Events</span>
             <Sparkles className="h-3.5 w-3.5 text-indigo-400" aria-hidden="true" />
           </div>
-          <p className="mt-2 text-2xl font-semibold tabular-nums text-white">
+          <p className="mt-2 text-2xl font-bold tabular-nums text-white">
             {specialEvents.length}
           </p>
-          <p className="mt-1 text-[11px] text-zinc-500">
+          <p className="mt-1 text-[11px] text-slate-400">
             {goalCount} marked as conversion goal
           </p>
         </div>
 
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-          <div className="flex items-center justify-between text-xs text-zinc-400">
+        <div className="pulse-card pulse-card-interactive p-4">
+          <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Special Triggers ({range})</span>
             <Zap className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
           </div>
-          <p className="mt-2 text-2xl font-semibold tabular-nums text-white">
+          <p className="mt-2 text-2xl font-bold tabular-nums text-white">
             {(summary?.totalCustomEvents ?? 0).toLocaleString()}
           </p>
-          <p className="mt-1 text-[11px] text-zinc-500">
+          <p className="mt-1 text-[11px] text-slate-400">
             Across {(summary?.customEvents ?? []).length} distinct event IDs
           </p>
         </div>
 
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-          <div className="flex items-center justify-between text-xs text-zinc-400">
+        <div className="pulse-card pulse-card-interactive p-4">
+          <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Unique Visitors</span>
             <Users className="h-3.5 w-3.5 text-cyan-400" aria-hidden="true" />
           </div>
-          <p className="mt-2 text-2xl font-semibold tabular-nums text-white">
+          <p className="mt-2 text-2xl font-bold tabular-nums text-white">
             {(summary?.uniqueCustomVisitors ?? 0).toLocaleString()}
           </p>
-          <p className="mt-1 text-[11px] text-zinc-500">
+          <p className="mt-1 text-[11px] text-slate-400">
             Triggered at least 1 custom event
           </p>
         </div>
 
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-          <div className="flex items-center justify-between text-xs text-zinc-400">
+        <div className="pulse-card pulse-card-interactive p-4">
+          <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Goal Conversion Rate</span>
             <Target className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
           </div>
-          <p className="mt-2 text-2xl font-semibold tabular-nums text-white">
+          <p className="mt-2 text-2xl font-bold tabular-nums text-white">
             {(summary?.goalConversionRate ?? 0).toFixed(1)}%
           </p>
-          <p className="mt-1 text-[11px] text-zinc-500">
+          <p className="mt-1 text-[11px] text-slate-400">
             {summary?.goalConversionSessions ?? 0} of {totalSessions} sessions
           </p>
         </div>
       </section>
 
-      {/* Special Event Activity Chart */}
-      <section className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-zinc-200">
-            Special Event Triggers Over Time ({range})
-          </h2>
-          <Activity className="h-4 w-4 text-zinc-500" aria-hidden="true" />
-        </div>
-        <div className="h-56 w-full">
-          {summary && summary.timeseries.length > 0 ? (
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={summary.timeseries}>
-                <defs>
-                  <linearGradient id="customGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#a855f7" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#a855f7" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
-                <XAxis dataKey="bucket" stroke="#71717a" fontSize={11} minTickGap={16} />
-                <YAxis stroke="#71717a" fontSize={11} allowDecimals={false} domain={[0, "auto"]} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "#18181b",
-                    borderColor: "#3f3f46",
-                    borderRadius: "8px",
-                    fontSize: "12px",
-                  }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="customEvents"
-                  name="Special Events"
-                  stroke="#a855f7"
-                  fill="url(#customGrad)"
-                  strokeWidth={2}
-                  baseValue={0}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
+      {/* Special Event Charts */}
+      <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
+        <ChartCard
+          title={`Special Event Triggers Over Time (${range})`}
+          subtitle="Time-series activity of custom & goal events"
+          icon={<Activity className="h-4 w-4" aria-hidden="true" />}
+        >
+          <div className="h-60 w-full">
+            {summary && summary.timeseries.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart
+                  data={summary.timeseries}
+                  margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
+                >
+                  <defs>
+                    <linearGradient id="customGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#a855f7" stopOpacity={0.35} />
+                      <stop offset="95%" stopColor="#a855f7" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="rgba(148, 163, 184, 0.1)"
+                    vertical={false}
+                  />
+                  <XAxis
+                    dataKey="bucket"
+                    stroke="#64748b"
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={{ stroke: "rgba(148, 163, 184, 0.16)" }}
+                    minTickGap={24}
+                    interval="preserveStartEnd"
+                  />
+                  <YAxis
+                    stroke="#64748b"
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={false}
+                    allowDecimals={false}
+                    domain={[0, "auto"]}
+                  />
+                  <Tooltip content={<ChartTooltipContent />} />
+                  <Area
+                    type="monotone"
+                    dataKey="customEvents"
+                    name="Special Events"
+                    stroke="#a855f7"
+                    fill="url(#customGrad)"
+                    strokeWidth={2}
+                    dot={false}
+                    baseValue={0}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex h-full items-center justify-center text-sm text-slate-500">
+                {loadingSummary
+                  ? "Loading chart..."
+                  : "No special event activity recorded in this range yet."}
+              </div>
+            )}
+          </div>
+        </ChartCard>
+
+        <ChartCard
+          title="Triggers vs Unique Visitors"
+          subtitle="Comparison across configured special events"
+          icon={<Sparkles className="h-4 w-4" aria-hidden="true" />}
+        >
+          {eventComparisonBars.length === 0 ? (
+            <div className="flex h-60 items-center justify-center text-xs text-slate-500">
+              Configure special events to compare engagement.
+            </div>
           ) : (
-            <div className="flex h-full items-center justify-center text-sm text-zinc-500">
-              {loadingSummary
-                ? "Loading chart..."
-                : "No special event activity recorded in this range yet."}
+            <div className="h-60 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={eventComparisonBars}
+                  layout="vertical"
+                  margin={{ top: 4, right: 16, left: 10, bottom: 0 }}
+                >
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="rgba(148, 163, 184, 0.1)"
+                    horizontal={false}
+                  />
+                  <XAxis
+                    type="number"
+                    stroke="#64748b"
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={false}
+                    allowDecimals={false}
+                  />
+                  <YAxis
+                    type="category"
+                    dataKey="name"
+                    width={125}
+                    stroke="#94a3b8"
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={false}
+                    tickFormatter={(val: string) =>
+                      val.length > 16 ? `${val.slice(0, 15)}…` : val
+                    }
+                  />
+                  <Tooltip
+                    cursor={{ fill: "rgba(148, 163, 184, 0.06)" }}
+                    content={<ChartTooltipContent />}
+                  />
+                  <Bar
+                    dataKey="triggers"
+                    name="Triggers"
+                    fill="#a855f7"
+                    radius={[0, 4, 4, 0]}
+                    barSize={10}
+                  />
+                  <Bar
+                    dataKey="visitors"
+                    name="Visitors"
+                    fill="#22d3ee"
+                    radius={[0, 4, 4, 0]}
+                    barSize={10}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
             </div>
           )}
-        </div>
-      </section>
+        </ChartCard>
+      </div>
 
       {/* Configured Special Events Table */}
-      <section className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
+      <section className="pulse-card p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2
@@ -404,8 +512,8 @@ export default function SpecialEventsPage() {
                         </div>
                       </th>
                       <td data-label="Category" className="py-3 pr-4">
-                        <span className="inline-flex rounded-md bg-zinc-800 px-2 py-0.5 text-[11px] font-medium capitalize text-zinc-300">
-                          {ev.category}
+                        <span className="inline-flex whitespace-nowrap rounded-md border border-slate-700/80 bg-slate-800/80 px-2 py-0.5 text-[11px] font-medium text-slate-200">
+                          {categoryLabelMap.get(ev.category) ?? ev.category}
                         </span>
                       </td>
                       <td

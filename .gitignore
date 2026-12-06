@@ -33,3 +33,6 @@ Thumbs.db
 
 .vercel
 .env*
+.agent/
+.agents/
+.impeccable/

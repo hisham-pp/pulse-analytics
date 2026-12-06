@@ -77,7 +77,7 @@ export function CoreCode({
         px: 0.75,
         py: 0.2,
         borderRadius: 1,
-        bgcolor: "rgba(99, 102, 241, 0.12)",
+        bgcolor: "rgba(255, 255, 255, 0.07)",
         color: TONE_MAP[tone],
         fontFamily:
           'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace',
@@ -114,9 +114,10 @@ export function CoreCodeBlock({
     <Box
       sx={{
         position: "relative",
-        borderRadius: 2,
-        border: "1px solid rgba(148, 163, 184, 0.16)",
-        bgcolor: "#070b13",
+        borderRadius: 1,
+        border: "1px solid",
+        borderColor: "divider",
+        bgcolor: "background.default",
       }}
     >
       {copyable ? (

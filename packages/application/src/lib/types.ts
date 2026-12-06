@@ -368,6 +368,29 @@ export interface TimeSeriesPoint {
   customEvents: number;
 }
 
+export interface HourlyActivityPoint {
+  hour: number;
+  label: string;
+  pageviews: number;
+  clicks: number;
+  events: number;
+  visitors: number;
+}
+
+export interface WeekdayHourCell {
+  dayIndex: number;
+  dayLabel: string;
+  hour: number;
+  events: number;
+  pageviews: number;
+}
+
+export interface EventTypeBreakdownItem {
+  eventType: string;
+  count: number;
+  uniqueVisitors: number;
+}
+
 export interface FilterFacets {
   countries: string[];
   browsers: string[];
@@ -396,6 +419,9 @@ export interface DashboardSummary {
   deadClickCount: number;
   errorCount: number;
   timeseries: TimeSeriesPoint[];
+  hourlyActivity: HourlyActivityPoint[];
+  weekdayHourHeatmap: WeekdayHourCell[];
+  eventTypeBreakdown: EventTypeBreakdownItem[];
   topPages: BreakdownItem[];
   entryPages: BreakdownItem[];
   exitPages: BreakdownItem[];

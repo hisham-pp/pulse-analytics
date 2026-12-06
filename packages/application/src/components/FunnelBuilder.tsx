@@ -1,10 +1,23 @@
 "use client";
 
-import { useId, useState } from "react";
-import { Plus, Trash2, Play, TrendingDown } from "lucide-react";
-import type { FunnelStepResult, TimeRange } from "@/lib/types";
-import { CoreAutocomplete } from "@/components/core/CoreAutocomplete";
-import { CoreIconify } from "@/components/core/CoreIconify";
+import { useId, useMemo, useState } from "react";
+import Box from "@mui/material/Box";
+import Paper from "@mui/material/Paper";
+import Stack from "@mui/material/Stack";
+import { alpha, useTheme } from "@mui/material/styles";
+import type { BreakdownItem, FunnelStepResult, TimeRange } from "@/lib/types";
+import {
+  CoreAutocomplete,
+  CoreButton,
+  CoreChip,
+  CoreCode,
+  CoreIcon,
+  CoreIconButton,
+  CoreIconify,
+  CoreSectionCard,
+  CoreText,
+  CoreTextField,
+} from "@/components/core";
 import {
   useGetSpecialEventsQuery,
   useRunFunnelAnalysisMutation,
@@ -31,13 +44,27 @@ const MATCH_TYPE_OPTIONS: MatchTypeOption[] = [
 interface Props {
   appId: string;
   range: string;
+  topPages?: BreakdownItem[];
   onRun?: (results: FunnelStepResult[]) => void;
 }
 
-export function FunnelBuilder({ appId, range, onRun }: Props) {
+export function FunnelBuilder({
+  appId,
+  range,
+  topPages = [],
+  onRun,
+}: Props) {
+  const theme = useTheme();
   const eventDatalistId = useId();
+  const pathDatalistId = useId();
   const [steps, setSteps] = useState<FunnelStep[]>([
-    { id: "1", label: "Step 1", matchType: "path", value: "/" },
+    { id: "step-1", label: "Landing Page", matchType: "path", value: "/" },
+    {
+      id: "step-2",
+      label: "Explore Route",
+      matchType: "path",
+      value: topPages.find((p) => p.label !== "/")?.label ?? "/db/materials",
+    },
   ]);
   const [results, setResults] = useState<FunnelStepResult[]>([]);
   const { data: specialEvents = [] } = useGetSpecialEventsQuery(appId, {
@@ -45,6 +72,38 @@ export function FunnelBuilder({ appId, range, onRun }: Props) {
   });
   const [runFunnelAnalysis, { isLoading: loading }] =
     useRunFunnelAnalysisMutation();
+
+  const presets = useMemo(() => {
+    const landing = topPages[0]?.label || "/";
+    const secondPage = topPages.find((p) => p.label !== landing)?.label;
+    const goalEvent = specialEvents.find((e) => e.is_goal) ?? specialEvents[0];
+
+    const list: Array<{ name: string; steps: FunnelStep[] }> = [];
+    if (secondPage) {
+      list.push({
+        name: `Top Navigation (${landing} → ${secondPage})`,
+        steps: [
+          { id: "p1-1", label: "Landing", matchType: "path", value: landing },
+          { id: "p1-2", label: "Next Page", matchType: "path", value: secondPage },
+        ],
+      });
+    }
+    if (goalEvent) {
+      list.push({
+        name: `Goal Conversion (${landing} → ${goalEvent.name})`,
+        steps: [
+          { id: "p2-1", label: "Entry Page", matchType: "path", value: landing },
+          {
+            id: "p2-2",
+            label: goalEvent.name,
+            matchType: "event",
+            value: goalEvent.event_key,
+          },
+        ],
+      });
+    }
+    return list;
+  }, [topPages, specialEvents]);
 
   function addStep() {
     setSteps([
@@ -68,12 +127,13 @@ export function FunnelBuilder({ appId, range, onRun }: Props) {
     setSteps(steps.map((s) => (s.id === id ? { ...s, ...updates } : s)));
   }
 
-  async function runFunnel() {
+  async function executeFunnel(targetSteps: FunnelStep[]) {
+    if (targetSteps.some((s) => !s.value.trim())) return;
     try {
       const funnelSteps = await runFunnelAnalysis({
         appId,
         range: range as TimeRange,
-        steps: steps.map((s) => ({
+        steps: targetSteps.map((s) => ({
           label: s.label,
           matchType: s.matchType,
           value: s.value,
@@ -87,234 +147,390 @@ export function FunnelBuilder({ appId, range, onRun }: Props) {
     }
   }
 
+  function applyPreset(presetSteps: FunnelStep[]) {
+    setSteps(presetSteps);
+    void executeFunnel(presetSteps);
+  }
+
   const totalSessions = results[0]?.sessions || 0;
 
   return (
-    <div className="space-y-6">
-      {/* Step Configuration */}
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
-        <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-zinc-200">
-            Funnel Steps Configuration
-          </h3>
-          <button
+    <Stack spacing={3}>
+      <CoreSectionCard
+        title="Funnel Steps Configuration"
+        subtitle="Sequence page paths, clicks, or special events to measure drop-off"
+        action={
+          <CoreButton
             type="button"
+            variant="contained"
+            size="small"
+            startIconName="plus"
             onClick={addStep}
             disabled={steps.length >= 10}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:opacity-50"
           >
-            <Plus className="h-4 w-4" />
             Add Step
-          </button>
-        </div>
-
-        <div className="space-y-3">
-          {steps.map((step, idx) => (
-            <div
-              key={step.id}
-              className="flex items-start gap-3 rounded-lg border border-zinc-700 bg-zinc-800/50 p-3"
+          </CoreButton>
+        }
+      >
+        <Stack spacing={2}>
+          {presets.length > 0 && (
+            <Paper
+              variant="outlined"
+              sx={{
+                px: 1.75,
+                py: 1.25,
+                bgcolor: "background.default",
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                gap: 1,
+              }}
             >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-500/15 text-sm font-semibold text-indigo-400">
-                {idx + 1}
-              </div>
-
-              <div className="flex-1 space-y-2">
-                <input
-                  type="text"
-                  value={step.label}
-                  onChange={(e) => updateStep(step.id, { label: e.target.value })}
-                  placeholder="Step label"
-                  className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-200"
+              <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
+                <CoreIcon name="autoAwesome" size={14} color="primary" />
+                <CoreText variant="caption" tone="secondary" sx={{ fontWeight: 500 }}>
+                  Quick Presets:
+                </CoreText>
+              </Stack>
+              {presets.map((preset) => (
+                <CoreChip
+                  key={preset.name}
+                  variant="outlined"
+                  clickable
+                  label={preset.name}
+                  onClick={() => applyPreset(preset.steps)}
                 />
+              ))}
+            </Paper>
+          )}
 
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <CoreAutocomplete
-                    value={
-                      MATCH_TYPE_OPTIONS.find(
-                        (opt) => opt.value === step.matchType,
-                      ) || MATCH_TYPE_OPTIONS[0]
-                    }
-                    onChange={(_, newValue) => {
-                      if (newValue) {
-                        updateStep(step.id, {
-                          matchType: newValue.value,
-                        });
-                      }
+          <Stack spacing={1.5}>
+            {steps.map((step, idx) => (
+              <Paper
+                key={step.id}
+                variant="outlined"
+                sx={{ p: 2, bgcolor: "background.default" }}
+              >
+                <Stack direction="row" spacing={1.75} sx={{ alignItems: "flex-start" }}>
+                  <Box
+                    sx={{
+                      width: 30,
+                      height: 30,
+                      borderRadius: "50%",
+                      bgcolor: alpha(theme.palette.primary.main, 0.14),
+                      border: "1px solid",
+                      borderColor: alpha(theme.palette.primary.main, 0.35),
+                      color: "primary.light",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: "0.75rem",
+                      fontWeight: 700,
+                      flexShrink: 0,
+                      mt: 0.25,
                     }}
-                    options={MATCH_TYPE_OPTIONS}
-                    getOptionLabel={(option) =>
-                      typeof option === "string" ? option : option.label
-                    }
-                    isOptionEqualToValue={(option, val) =>
-                      option.value === val.value
-                    }
-                    disableClearable
-                    placeholder="Match type"
-                  />
+                  >
+                    {idx + 1}
+                  </Box>
 
-                  <input
-                    type="text"
-                    list={step.matchType === "event" ? eventDatalistId : undefined}
-                    value={step.value}
-                    onChange={(e) => updateStep(step.id, { value: e.target.value })}
-                    placeholder={
-                      step.matchType === "path"
-                        ? "/page-path"
-                        : step.matchType === "event"
-                        ? "event_name (e.g. image_scanning)"
-                        : "button text"
-                    }
-                    className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-200"
-                  />
-                </div>
-                {step.matchType === "event" && specialEvents.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {specialEvents.slice(0, 6).map((ev) => (
-                      <button
-                        key={ev.id}
-                        type="button"
-                        onClick={() =>
-                          updateStep(step.id, {
-                            value: ev.event_key,
-                            label:
-                              step.label.startsWith("Step ") || !step.label.trim()
-                                ? ev.name
-                                : step.label,
-                          })
-                        }
-                        className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition ${
-                          step.value === ev.event_key
-                            ? "border-indigo-500/50 bg-indigo-500/15 text-indigo-200"
-                            : "border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-zinc-600"
-                        }`}
-                      >
-                        <CoreIconify icon={ev.icon} color={ev.color} size={13} />
-                        <span>{ev.name}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {steps.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => removeStep(step.id)}
-                  className="mt-2 rounded-lg p-2 text-zinc-400 transition hover:bg-zinc-700 hover:text-red-400"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-
-        <datalist id={eventDatalistId}>
-          {specialEvents.map((ev) => (
-            <option key={ev.id} value={ev.event_key}>
-              {ev.name}
-            </option>
-          ))}
-        </datalist>
-
-        <button
-          type="button"
-          onClick={runFunnel}
-          disabled={loading || steps.some((s) => !s.value)}
-          className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:opacity-50"
-        >
-          <Play className="h-4 w-4" />
-          {loading ? "Running Analysis..." : "Run Funnel Analysis"}
-        </button>
-      </div>
-
-      {/* Results Visualization */}
-      {results.length > 0 && (
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
-          <h3 className="mb-4 text-sm font-semibold text-zinc-200">
-            Funnel Results
-          </h3>
-
-          <div className="space-y-3">
-            {results.map((result, idx) => {
-              const width =
-                totalSessions > 0
-                  ? (result.sessions / totalSessions) * 100
-                  : 0;
-
-              return (
-                <div key={idx} className="space-y-2">
-                  <div className="flex items-center justify-between text-sm">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium text-zinc-200">
-                        {result.label}
-                      </span>
-                      {idx > 0 && result.dropOffPct > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-2 py-0.5 text-xs text-red-400">
-                          <TrendingDown className="h-3 w-3" />
-                          {result.dropOffPct}% drop-off
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-zinc-400">
-                      {result.avgStepSeconds > 0 && (
-                        <span className="text-xs">
-                          ~{result.avgStepSeconds}s
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="relative h-16 overflow-hidden rounded-lg bg-zinc-800">
-                    <div
-                      className="absolute inset-y-0 left-0 bg-gradient-to-r from-indigo-500 to-purple-500"
-                      style={{ width: `${width}%` }}
+                  <Stack spacing={1.5} sx={{ flex: 1, minWidth: 0 }}>
+                    <CoreTextField
+                      id={`funnel-step-label-${step.id}`}
+                      name={`stepLabel_${idx + 1}`}
+                      label={`Step ${idx + 1} Label`}
+                      fullWidth
+                      value={step.label}
+                      onChange={(e) => updateStep(step.id, { label: e.target.value })}
+                      placeholder="Step label"
                     />
-                    <div className="relative flex h-full items-center justify-between px-4">
-                      <div>
-                        <div className="text-2xl font-bold text-white">
-                          {result.sessions.toLocaleString()}
-                        </div>
-                        <div className="text-xs text-zinc-400">sessions</div>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-2xl font-bold text-white">
-                          {result.conversionPct.toFixed(1)}%
-                        </div>
-                        <div className="text-xs text-zinc-400">conversion</div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
 
-          {/* Summary */}
-          <div className="mt-6 rounded-lg bg-zinc-800/50 p-4">
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div>
-                <div className="text-xs text-zinc-400">Started</div>
-                <div className="mt-1 text-xl font-semibold text-white">
+                    <Box
+                      sx={{
+                        display: "grid",
+                        gap: 1.5,
+                        gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+                      }}
+                    >
+                      <CoreAutocomplete
+                        inputId={`funnel-match-type-${step.id}`}
+                        inputName={`stepMatchType_${idx + 1}`}
+                        ariaLabel={`Step ${idx + 1} match type`}
+                        value={
+                          MATCH_TYPE_OPTIONS.find(
+                            (opt) => opt.value === step.matchType,
+                          ) || MATCH_TYPE_OPTIONS[0]
+                        }
+                        onChange={(_, newValue) => {
+                          if (newValue) {
+                            updateStep(step.id, {
+                              matchType: newValue.value,
+                            });
+                          }
+                        }}
+                        options={MATCH_TYPE_OPTIONS}
+                        getOptionLabel={(option) =>
+                          typeof option === "string" ? option : option.label
+                        }
+                        isOptionEqualToValue={(option, val) =>
+                          option.value === val.value
+                        }
+                        disableClearable
+                        placeholder="Match type"
+                      />
+
+                      <CoreTextField
+                        id={`funnel-step-value-${step.id}`}
+                        name={`stepValue_${idx + 1}`}
+                        aria-label={`Step ${idx + 1} target value`}
+                        fullWidth
+                        value={step.value}
+                        onChange={(e) =>
+                          updateStep(step.id, { value: e.target.value })
+                        }
+                        placeholder={
+                          step.matchType === "path"
+                            ? "/page-path"
+                            : step.matchType === "event"
+                              ? "event_name (e.g. image_scanning)"
+                              : "button text"
+                        }
+                        slotProps={{
+                          htmlInput: {
+                            list:
+                              step.matchType === "event"
+                                ? eventDatalistId
+                                : step.matchType === "path"
+                                  ? pathDatalistId
+                                  : undefined,
+                          },
+                        }}
+                      />
+                    </Box>
+
+                    {step.matchType === "event" && specialEvents.length > 0 && (
+                      <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+                        {specialEvents.slice(0, 6).map((ev) => (
+                          <CoreChip
+                            key={ev.id}
+                            variant="outlined"
+                            clickable
+                            color={step.value === ev.event_key ? "primary" : "default"}
+                            icon={<CoreIconify icon={ev.icon} color={ev.color} size={13} />}
+                            label={ev.name}
+                            onClick={() =>
+                              updateStep(step.id, {
+                                value: ev.event_key,
+                                label:
+                                  step.label.startsWith("Step ") ||
+                                  !step.label.trim()
+                                    ? ev.name
+                                    : step.label,
+                              })
+                            }
+                          />
+                        ))}
+                      </Stack>
+                    )}
+                  </Stack>
+
+                  {steps.length > 1 && (
+                    <CoreIconButton
+                      icon="trash"
+                      size="small"
+                      aria-label={`Remove step ${idx + 1}`}
+                      onClick={() => removeStep(step.id)}
+                      sx={{
+                        "&:hover": { color: "error.light" },
+                      }}
+                    />
+                  )}
+                </Stack>
+              </Paper>
+            ))}
+          </Stack>
+
+          <datalist id={eventDatalistId}>
+            {specialEvents.map((ev) => (
+              <option key={ev.id} value={ev.event_key}>
+                {ev.name}
+              </option>
+            ))}
+          </datalist>
+
+          <datalist id={pathDatalistId}>
+            {topPages.map((p) => (
+              <option key={p.label} value={p.label} />
+            ))}
+          </datalist>
+
+          <CoreButton
+            type="button"
+            variant="contained"
+            size="large"
+            fullWidth
+            startIconName="play"
+            onClick={() => void executeFunnel(steps)}
+            disabled={loading || steps.some((s) => !s.value.trim())}
+          >
+            {loading ? "Running Funnel Analysis..." : "Run Funnel Analysis"}
+          </CoreButton>
+        </Stack>
+      </CoreSectionCard>
+
+      {results.length > 0 && (
+        <CoreSectionCard
+          title="Conversion Funnel Visualization"
+          subtitle="Proportional session retention and step-to-step drop-off"
+          action={
+            <CoreChip
+              variant="outlined"
+              color="success"
+              label={`Overall: ${results[results.length - 1]?.conversionPct.toFixed(1)}%`}
+            />
+          }
+        >
+          <Stack spacing={3}>
+            <Stack spacing={2}>
+              {results.map((result, idx) => {
+                const widthPct =
+                  totalSessions > 0
+                    ? Math.max(6, (result.sessions / totalSessions) * 100)
+                    : 6;
+
+                return (
+                  <Stack key={idx} spacing={0.75}>
+                    <Stack
+                      direction="row"
+                      spacing={1}
+                      useFlexGap
+                      sx={{
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        flexWrap: "wrap",
+                      }}
+                    >
+                      <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }}>
+                        <Box
+                          sx={{
+                            width: 20,
+                            height: 20,
+                            borderRadius: "50%",
+                            bgcolor: alpha(theme.palette.primary.main, 0.2),
+                            color: "primary.light",
+                            fontSize: "0.6875rem",
+                            fontWeight: 700,
+                            display: "inline-flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                          }}
+                        >
+                          {result.step}
+                        </Box>
+                        <CoreText variant="caption" sx={{ fontWeight: 600 }}>
+                          {result.label}
+                        </CoreText>
+                        <CoreCode tone="accent">{result.value}</CoreCode>
+                        {idx > 0 && result.dropOffPct > 0 && (
+                          <CoreChip
+                            size="small"
+                            variant="outlined"
+                            color="error"
+                            icon={<CoreIcon name="trendingDown" size={13} />}
+                            label={`-${result.dropOffPct}% drop-off`}
+                          />
+                        )}
+                      </Stack>
+                      {result.avgStepSeconds > 0 && (
+                        <CoreText variant="caption" tone="secondary" tabular>
+                          avg {result.avgStepSeconds}s from previous
+                        </CoreText>
+                      )}
+                    </Stack>
+
+                    <Paper
+                      variant="outlined"
+                      sx={{
+                        position: "relative",
+                        overflow: "clip",
+                        height: 52,
+                        bgcolor: "background.default",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        px: 2,
+                      }}
+                    >
+                      <Box
+                        aria-hidden="true"
+                        sx={{
+                          position: "absolute",
+                          inset: "0 auto 0 0",
+                          width: `${widthPct}%`,
+                          bgcolor: alpha(theme.palette.primary.main, 0.24),
+                          pointerEvents: "none",
+                          transition: "width 250ms ease",
+                        }}
+                      />
+                      <Stack direction="row" spacing={1} sx={{ position: "relative", alignItems: "baseline" }}>
+                        <CoreText variant="h6" tabular sx={{ fontWeight: 700 }}>
+                          {result.sessions.toLocaleString()}
+                        </CoreText>
+                        <CoreText variant="caption" tone="secondary">
+                          sessions
+                        </CoreText>
+                      </Stack>
+                      <Stack direction="row" spacing={1} sx={{ position: "relative", alignItems: "baseline" }}>
+                        <CoreText variant="h6" tabular sx={{ fontWeight: 700 }}>
+                          {result.conversionPct.toFixed(1)}%
+                        </CoreText>
+                        <CoreText variant="caption" tone="secondary">
+                          retained
+                        </CoreText>
+                      </Stack>
+                    </Paper>
+                  </Stack>
+                );
+              })}
+            </Stack>
+
+            <Paper
+              variant="outlined"
+              sx={{
+                p: 2,
+                bgcolor: "background.default",
+                display: "grid",
+                gap: 2,
+                gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" },
+              }}
+            >
+              <Box>
+                <CoreText variant="caption" tone="secondary">
+                  Started
+                </CoreText>
+                <CoreText variant="h6" tabular sx={{ mt: 0.25, fontWeight: 700 }}>
                   {totalSessions.toLocaleString()}
-                </div>
-              </div>
-              <div>
-                <div className="text-xs text-zinc-400">Completed</div>
-                <div className="mt-1 text-xl font-semibold text-white">
-                  {results[results.length - 1]?.sessions.toLocaleString() || 0}
-                </div>
-              </div>
-              <div>
-                <div className="text-xs text-zinc-400">Overall Conversion</div>
-                <div className="mt-1 text-xl font-semibold text-green-400">
+                </CoreText>
+              </Box>
+              <Box>
+                <CoreText variant="caption" tone="secondary">
+                  Completed
+                </CoreText>
+                <CoreText variant="h6" tabular sx={{ mt: 0.25, fontWeight: 700 }}>
+                  {(results[results.length - 1]?.sessions || 0).toLocaleString()}
+                </CoreText>
+              </Box>
+              <Box>
+                <CoreText variant="caption" tone="secondary">
+                  Overall Conversion
+                </CoreText>
+                <CoreText variant="h6" tone="success" tabular sx={{ mt: 0.25, fontWeight: 700 }}>
                   {results[results.length - 1]?.conversionPct.toFixed(1) || 0}%
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+                </CoreText>
+              </Box>
+            </Paper>
+          </Stack>
+        </CoreSectionCard>
       )}
-    </div>
+    </Stack>
   );
 }

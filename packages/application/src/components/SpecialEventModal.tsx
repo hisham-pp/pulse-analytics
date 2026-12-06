@@ -1,9 +1,19 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { X } from "lucide-react";
+import Box from "@mui/material/Box";
+import Paper from "@mui/material/Paper";
 import { IconifyPicker } from "@/components/IconifyPicker";
 import { SpecialEventBadge } from "@/components/SpecialEventBadge";
+import {
+  CoreAlert,
+  CoreButton,
+  CoreCode,
+  CoreSelect,
+  CoreSwitch,
+  CoreText,
+  CoreTextField,
+} from "@/components/core";
 import {
   DEFAULT_SPECIAL_EVENT_COLOR,
   DEFAULT_SPECIAL_EVENT_ICON,
@@ -60,10 +70,8 @@ export function SpecialEventModal({
   const keyHelpId = useId();
   const keyErrId = useId();
   const nameErrId = useId();
-  const categoryId = useId();
   const descId = useId();
   const propsId = useId();
-  const goalId = useId();
 
   const [createSpecialEvent, { isLoading: creating }] =
     useCreateSpecialEventMutation();
@@ -271,14 +279,15 @@ export function SpecialEventModal({
               : "Define an Event ID and Iconify icon for this project."}
           </p>
         </div>
-        <button
+        <CoreButton
           type="button"
+          variant="text"
+          size="small"
           onClick={() => dialogRef.current?.close()}
           aria-label="Close special event dialog"
-          className="min-h-9 min-w-9 rounded-lg p-2 text-zinc-400 transition hover:bg-zinc-800 hover:text-white"
         >
-          <X className="h-4 w-4" aria-hidden="true" />
-        </button>
+          Close
+        </CoreButton>
       </div>
 
       <form
@@ -305,22 +314,22 @@ export function SpecialEventModal({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label
-                htmlFor={nameId}
-                className="mb-1 block text-xs font-medium text-zinc-300"
-              >
-                Display Name <span aria-hidden="true" className="text-rose-400">*</span>
-              </label>
-              <input
-                ref={nameInputRef}
+              <CoreTextField
+                inputRef={nameInputRef}
                 id={nameId}
                 name="name"
                 type="text"
+                label="Display Name"
                 required
-                autoFocus
+                fullWidth
+                size="medium"
                 value={name}
-                aria-invalid={nameInvalid ? "true" : undefined}
-                aria-describedby={nameInvalid ? nameErrId : undefined}
+                error={nameInvalid}
+                helperText={
+                  nameInvalid
+                    ? "Please enter a display name (for example: Image Scanning)."
+                    : undefined
+                }
                 onBlur={() => setNameTouched(true)}
                 onChange={(e) => {
                   const next = e.target.value;
@@ -330,53 +339,57 @@ export function SpecialEventModal({
                   }
                 }}
                 placeholder="e.g. Image Scanning"
-                className="min-h-10 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                slotProps={{
+                  htmlInput: {
+                    autoFocus: true,
+                    autoComplete: "off",
+                    "aria-invalid": nameInvalid ? "true" : undefined,
+                    "aria-describedby": nameInvalid ? nameErrId : undefined,
+                  },
+                }}
               />
-              {nameInvalid && (
-                <p id={nameErrId} className="mt-1 text-xs text-rose-400">
-                  Please enter a display name (for example: Image Scanning).
-                </p>
-              )}
             </div>
 
             <div>
-              <label
-                htmlFor={keyId}
-                className="mb-1 block text-xs font-medium text-zinc-300"
-              >
-                Event ID / Key <span aria-hidden="true" className="text-rose-400">*</span>
-              </label>
-              <input
-                ref={keyInputRef}
+              <CoreTextField
+                inputRef={keyInputRef}
                 id={keyId}
                 name="eventKey"
                 type="text"
+                label="Event ID / Key"
                 required
+                fullWidth
+                size="medium"
                 value={eventKey}
-                autoComplete="off"
-                autoCorrect="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                aria-invalid={keyInvalid ? "true" : undefined}
-                aria-describedby={keyInvalid ? `${keyHelpId} ${keyErrId}` : keyHelpId}
+                error={keyInvalid}
                 onBlur={() => setKeyTouched(true)}
                 onChange={(e) => {
                   setKeyManuallyEdited(true);
                   setEventKey(e.target.value);
                 }}
                 placeholder="e.g. image_scanning"
-                className="min-h-10 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-white outline-none focus:border-indigo-500"
+                slotProps={{
+                  htmlInput: {
+                    autoComplete: "off",
+                    autoCorrect: "off",
+                    autoCapitalize: "none",
+                    spellCheck: false,
+                    "aria-invalid": keyInvalid ? "true" : undefined,
+                    "aria-describedby": keyInvalid ? `${keyHelpId} ${keyErrId}` : keyHelpId,
+                    style: { fontFamily: "ui-monospace, monospace" },
+                  },
+                }}
               />
-              <p id={keyHelpId} className="mt-1 text-[11px] text-zinc-400">
-                Normalized ID:{" "}
-                <code className="text-indigo-300">
-                  {normalizedKey || "—"}
-                </code>
-              </p>
+              <Box id={keyHelpId} sx={{ mt: 0.75, display: "flex", alignItems: "center", gap: 0.75 }}>
+                <CoreText variant="caption" tone="secondary">
+                  Normalized ID:
+                </CoreText>
+                <CoreCode tone="accent">{normalizedKey || "—"}</CoreCode>
+              </Box>
               {keyInvalid && (
-                <p id={keyErrId} className="mt-1 text-xs text-rose-400">
+                <CoreText id={keyErrId} variant="caption" tone="error" sx={{ display: "block", mt: 0.5 }}>
                   Enter an Event ID using letters, numbers, underscores, or hyphens.
-                </p>
+                </CoreText>
               )}
             </div>
           </div>
@@ -420,122 +433,86 @@ export function SpecialEventModal({
               </div>
             </div>
 
-            <div>
-              <label
-                htmlFor={categoryId}
-                className="mb-1.5 block text-xs font-medium text-zinc-300"
-              >
-                Category
-              </label>
-              <select
-                id={categoryId}
-                name="category"
+            <div className="pt-1">
+              <CoreSelect
+                label="Category"
+                size="medium"
+                fullWidth
                 value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="min-h-10 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
-              >
-                {SPECIAL_EVENT_CATEGORIES.map((cat) => (
-                  <option key={cat.value} value={cat.value}>
-                    {cat.label}
-                  </option>
-                ))}
-              </select>
+                onChange={setCategory}
+                options={SPECIAL_EVENT_CATEGORIES}
+              />
             </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label
-                htmlFor={propsId}
-                className="mb-1 block text-xs font-medium text-zinc-300"
-              >
-                Expected Properties (optional)
-              </label>
-              <input
+              <CoreTextField
                 id={propsId}
                 name="expectedProps"
                 type="text"
+                label="Expected Properties (optional)"
+                fullWidth
+                size="medium"
                 value={expectedPropsRaw}
                 onChange={(e) => setExpectedPropsRaw(e.target.value)}
                 placeholder="e.g. mode, durationMs, confidence"
-                autoComplete="off"
-                spellCheck={false}
-                className="min-h-10 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-xs text-white outline-none focus:border-indigo-500"
+                helperText="Comma-separated property keys used in generated SDK snippets."
+                slotProps={{
+                  htmlInput: {
+                    autoComplete: "off",
+                    spellCheck: false,
+                    style: { fontFamily: "ui-monospace, monospace", fontSize: "0.8125rem" },
+                  },
+                }}
               />
-              <p className="mt-1 text-[11px] text-zinc-400">
-                Comma-separated property keys used in generated SDK snippets.
-              </p>
             </div>
 
-            <div className="flex items-start pt-5">
-              <div className="flex items-start gap-2.5 rounded-xl border border-zinc-800 bg-zinc-950/60 px-3.5 py-2.5">
-                <input
-                  id={goalId}
-                  name="isGoal"
-                  type="checkbox"
+            <div className="flex items-start pt-1">
+              <Paper variant="outlined" sx={{ px: 1.75, py: 1.25, width: "100%", bgcolor: "background.default" }}>
+                <CoreSwitch
                   checked={isGoal}
-                  onChange={(e) => setIsGoal(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-zinc-600 accent-emerald-500"
+                  onChange={setIsGoal}
+                  label="Mark as Conversion Goal"
                 />
-                <label htmlFor={goalId} className="cursor-pointer text-xs">
-                  <span className="block font-medium text-zinc-200">
-                    Mark as Conversion Goal
-                  </span>
-                  <span className="text-[11px] text-zinc-400">
-                    Include in Goal Conversion Rate metrics across sessions.
-                  </span>
-                </label>
-              </div>
+                <CoreText variant="caption" tone="secondary" sx={{ display: "block", mt: 0.5 }}>
+                  Include in Goal Conversion Rate metrics across sessions.
+                </CoreText>
+              </Paper>
             </div>
           </div>
 
-          <div>
-            <label
-              htmlFor={descId}
-              className="mb-1 block text-xs font-medium text-zinc-300"
-            >
-              Description (optional)
-            </label>
-            <textarea
-              id={descId}
-              name="description"
-              rows={2}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="When does this event fire? e.g. Fired when a user completes an image scan in GI Helper."
-              className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
-            />
-          </div>
+          <CoreTextField
+            id={descId}
+            name="description"
+            label="Description (optional)"
+            multiline
+            minRows={2}
+            fullWidth
+            size="medium"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="When does this event fire? e.g. Fired when a user completes an image scan in GI Helper."
+          />
 
-          {submitError && (
-            <p
-              role="alert"
-              className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"
-            >
-              {submitError}
-            </p>
-          )}
+          {submitError && <CoreAlert severity="error">{submitError}</CoreAlert>}
         </div>
 
         <div className="flex items-center justify-end gap-2.5 border-t border-zinc-800 bg-zinc-900/90 px-6 py-4">
-          <button
+          <CoreButton
             type="button"
+            variant="outlined"
             onClick={() => dialogRef.current?.close()}
-            className="min-h-10 rounded-lg border border-zinc-700 bg-zinc-800 px-4 py-2 text-xs font-medium text-zinc-200 transition hover:bg-zinc-700"
           >
             Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="min-h-10 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
-          >
+          </CoreButton>
+          <CoreButton type="submit" variant="contained" disabled={saving}>
             {saving
               ? "Saving..."
               : editingEvent
                 ? "Save Changes"
                 : "Create Special Event"}
-          </button>
+          </CoreButton>
         </div>
       </form>
     </dialog>

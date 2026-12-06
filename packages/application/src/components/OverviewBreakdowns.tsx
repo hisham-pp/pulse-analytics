@@ -1,15 +1,12 @@
 "use client";
 
-import {
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
-import { Check, Copy, Filter, Maximize2, Search } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import Box from "@mui/material/Box";
+import Divider from "@mui/material/Divider";
+import Paper from "@mui/material/Paper";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
+import { alpha, useTheme } from "@mui/material/styles";
 import type { BreakdownItem, UtmAttributionItem } from "@/lib/types";
 import type { FilterState } from "@/components/GlobalFilters";
 import {
@@ -20,7 +17,14 @@ import {
   SiteFavicon,
   formatCountryName,
 } from "@/components/AnalyticsIcons";
+import { CoreButton, CoreIconButton } from "@/components/core/CoreButton";
+import { CoreSectionCard } from "@/components/core/CoreCard";
+import { CoreEmptyState } from "@/components/core/CoreFeedback";
+import { CoreIcon } from "@/components/core/CoreIcon";
 import { CoreIconify } from "@/components/core/CoreIconify";
+import { CoreTextField } from "@/components/core/CoreInput";
+import { CoreDialog } from "@/components/core/CoreOverlay";
+import { CoreTabs } from "@/components/core/CoreTabs";
 import { resolveWebsiteIcon } from "@/components/core/iconMappings";
 
 const MAX_CARD_ITEMS = 6;
@@ -95,29 +99,24 @@ function RowActions({
   const isCopied = copiedKey === row.key;
 
   return (
-    <div
-      className={`flex shrink-0 items-center gap-1 transition-opacity duration-150 ${
-        isFiltered
-          ? "opacity-100"
-          : "opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 [@media(hover:none)]:opacity-100"
-      }`}
-    >
-      <button
-        type="button"
+    <Stack direction="row" spacing={0.25} sx={{ flexShrink: 0, alignItems: "center" }}>
+      <CoreIconButton
+        icon={isCopied ? "check" : "copy"}
+        iconSize={14}
+        size="small"
         onClick={() => onCopy(row.key, row.filterValue)}
         aria-label={`Copy ${row.displayLabel}`}
         title={isCopied ? "Copied" : `Copy ${row.displayLabel}`}
-        className="rounded p-1 text-zinc-400 transition hover:bg-zinc-700/70 hover:text-zinc-100"
-      >
-        {isCopied ? (
-          <Check className="h-3 w-3 text-emerald-400" />
-        ) : (
-          <Copy className="h-3 w-3" />
-        )}
-      </button>
+        sx={{
+          p: 0.5,
+          color: isCopied ? "success.light" : "text.secondary",
+        }}
+      />
       {row.filterKey && onToggleFilter && (
-        <button
-          type="button"
+        <CoreIconButton
+          icon="filter"
+          iconSize={14}
+          size="small"
           onClick={() => onToggleFilter(row.filterKey!, row.filterValue)}
           aria-label={
             isFiltered
@@ -130,47 +129,137 @@ function RowActions({
               ? `Remove filter: ${row.displayLabel}`
               : `Filter by ${row.displayLabel}`
           }
-          className={`rounded p-1 transition ${
-            isFiltered
-              ? "bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-500/40 hover:bg-indigo-500/30"
-              : "text-zinc-400 hover:bg-zinc-700/70 hover:text-zinc-100"
-          }`}
-        >
-          <Filter className="h-3 w-3" />
-        </button>
+          sx={{
+            p: 0.5,
+            color: isFiltered ? "primary.light" : "text.secondary",
+            bgcolor: isFiltered ? "rgba(59, 130, 246, 0.16)" : "transparent",
+          }}
+        />
       )}
-    </div>
+    </Stack>
   );
 }
 
-function CardExpandPill({
-  title,
-  totalCount,
-  onOpen,
+function BreakdownRowList({
+  rows,
+  maxMetric,
+  metricMode,
+  filters,
+  copiedKey,
+  onCopy,
+  onToggleFilter,
 }: {
-  title: string;
-  totalCount: number;
-  onOpen: () => void;
+  rows: NormalizedBreakdownRow[];
+  maxMetric: number;
+  metricMode: "events-first" | "visitors-only";
+  filters?: FilterState;
+  copiedKey: string | null;
+  onCopy: (key: string, text: string) => void;
+  onToggleFilter?: FilterToggleHandler;
 }) {
+  const theme = useTheme();
+
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-3 z-10 flex justify-center">
-      <button
-        type="button"
-        onClick={onOpen}
-        aria-label={`View all ${title} (${totalCount})`}
-        title={`View All ${title}`}
-        className="pointer-events-auto group/pill inline-flex h-5 min-w-10 items-center justify-center gap-1.5 rounded-full border border-zinc-700/80 bg-zinc-900/95 px-2 text-[11px] font-medium text-zinc-300 shadow-lg backdrop-blur transition-all duration-200 hover:border-zinc-500 hover:bg-zinc-800 hover:text-white group-hover/card:h-7 group-hover/card:px-3 group-focus-within/card:h-7 group-focus-within/card:px-3 [@media(hover:none)]:h-7 [@media(hover:none)]:px-3"
-      >
-        <span className="h-1 w-4 rounded-full bg-zinc-500 transition-all duration-200 group-hover/card:hidden group-focus-within/card:hidden [@media(hover:none)]:hidden" />
-        <span className="hidden items-center gap-1.5 group-hover/card:inline-flex group-focus-within/card:inline-flex [@media(hover:none)]:inline-flex">
-          <Maximize2 className="h-3 w-3 shrink-0" />
-          <span>View All</span>
-          {totalCount > MAX_CARD_ITEMS && (
-            <span className="text-zinc-400">({totalCount})</span>
-          )}
-        </span>
-      </button>
-    </div>
+    <Stack component="ul" spacing={1} sx={{ m: 0, p: 0, listStyle: "none" }}>
+      {rows.map((row) => {
+        const value = metricMode === "events-first" ? row.events : row.visitors;
+        const pct = Math.max(4, Math.round((value / maxMetric) * 100));
+        const isFiltered = Boolean(
+          row.filterKey && filters?.[row.filterKey] === row.filterValue,
+        );
+
+        return (
+          <Box component="li" key={row.key}>
+            <Paper
+              variant="outlined"
+              sx={{
+                position: "relative",
+                overflow: "hidden",
+                bgcolor: "background.default",
+                borderColor: isFiltered ? "primary.main" : "divider",
+              }}
+            >
+              <Box
+                aria-hidden="true"
+                sx={{
+                  position: "absolute",
+                  inset: "0 auto 0 0",
+                  width: `${pct}%`,
+                  bgcolor: isFiltered
+                    ? alpha(theme.palette.primary.main, 0.22)
+                    : alpha(theme.palette.primary.main, 0.1),
+                  pointerEvents: "none",
+                }}
+              />
+              <Stack
+                direction="row"
+                spacing={1}
+                sx={{
+                  position: "relative",
+                  px: 1.5,
+                  py: 0.85,
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                }}
+              >
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  sx={{ alignItems: "center", minWidth: 0, flex: 1 }}
+                >
+                  {row.icon}
+                  <Typography
+                    variant="caption"
+                    noWrap
+                    sx={{ fontWeight: 500, color: "text.primary" }}
+                  >
+                    {row.displayLabel}
+                  </Typography>
+                  {row.sublabel && (
+                    <Typography variant="caption" color="text.secondary" noWrap>
+                      / {row.sublabel}
+                    </Typography>
+                  )}
+                </Stack>
+
+                <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexShrink: 0 }}>
+                  <RowActions
+                    row={row}
+                    isFiltered={isFiltered}
+                    copiedKey={copiedKey}
+                    onCopy={onCopy}
+                    onToggleFilter={onToggleFilter}
+                  />
+                  {metricMode === "events-first" ? (
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      sx={{ fontVariantNumeric: "tabular-nums" }}
+                    >
+                      <Box component="strong" sx={{ color: "text.primary", fontWeight: 600 }}>
+                        {row.events.toLocaleString()}
+                      </Box>{" "}
+                      ({row.visitors})
+                    </Typography>
+                  ) : (
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        fontWeight: 600,
+                        color: "text.primary",
+                        fontVariantNumeric: "tabular-nums",
+                      }}
+                    >
+                      {row.visitors.toLocaleString()}
+                    </Typography>
+                  )}
+                </Stack>
+              </Stack>
+            </Paper>
+          </Box>
+        );
+      })}
+    </Stack>
   );
 }
 
@@ -191,63 +280,11 @@ function BreakdownExpandedDialog({
   onToggleFilter?: FilterToggleHandler;
   onClose: () => void;
 }) {
-  const dialogRef = useRef<HTMLDialogElement | null>(null);
-  const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const titleId = useId();
+  const theme = useTheme();
   const [search, setSearch] = useState("");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const showSearch = rows.length > MAX_CARD_ITEMS;
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    if (open && !dialog.open) {
-      setSearch("");
-      dialog.showModal();
-      if (showSearch) {
-        requestAnimationFrame(() => {
-          searchInputRef.current?.focus();
-        });
-      }
-    } else if (!open && dialog.open) {
-      dialog.close();
-    }
-  }, [open, showSearch]);
-
-  // Fallback for browsers without native <dialog closedby="any"> support (e.g. Safari)
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog || "closedBy" in HTMLDialogElement.prototype) return;
-
-    let pressedOutside = false;
-    const isOutside = (event: PointerEvent) => {
-      const rect = dialog.getBoundingClientRect();
-      return (
-        event.clientX < rect.left ||
-        event.clientX > rect.right ||
-        event.clientY < rect.top ||
-        event.clientY > rect.bottom
-      );
-    };
-
-    const handlePointerDown = (event: PointerEvent) => {
-      pressedOutside = isOutside(event);
-    };
-    const handlePointerUp = (event: PointerEvent) => {
-      if (pressedOutside && isOutside(event)) {
-        dialog.close();
-      }
-    };
-
-    dialog.addEventListener("pointerdown", handlePointerDown);
-    dialog.addEventListener("pointerup", handlePointerUp);
-    return () => {
-      dialog.removeEventListener("pointerdown", handlePointerDown);
-      dialog.removeEventListener("pointerup", handlePointerUp);
-    };
-  }, []);
 
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -274,134 +311,187 @@ function BreakdownExpandedDialog({
   }
 
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={titleId}
-      onClose={onClose}
-      {...({ closedby: "any" } as Record<string, unknown>)}
-      className="breakdown-modal m-auto h-[min(800px,80vh)] w-[min(600px,calc(100vw-2rem))] overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 p-0 text-zinc-100 shadow-2xl"
+    <CoreDialog
+      open={open}
+      onClose={() => {
+        setSearch("");
+        onClose();
+      }}
+      title={title}
+      subtitle={`${rows.length} entries · Visitors & ${secondaryMetricLabel}`}
+      maxWidth="sm"
+      actions={
+        <CoreButton
+          variant="outlined"
+          onClick={() => {
+            setSearch("");
+            onClose();
+          }}
+        >
+          Close
+        </CoreButton>
+      }
     >
-      {/* Modal Header */}
-      <div className="flex items-center justify-between border-b border-zinc-800/80 px-5 py-4">
-        <h1 id={titleId} className="text-base font-semibold text-white">
-          {title}
-        </h1>
-        <div className="flex items-center gap-6 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
-          <span className="w-24 text-right">Visitors</span>
-          <span className="w-16 text-right">{secondaryMetricLabel}</span>
-        </div>
-      </div>
+      <Stack spacing={2}>
+        {showSearch && (
+          <CoreTextField
+            type="search"
+            fullWidth
+            startIcon="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={`Search ${title.toLowerCase()}...`}
+            slotProps={{
+              htmlInput: {
+                "aria-label": `Search ${title}`,
+              },
+            }}
+          />
+        )}
 
-      {/* Search Input */}
-      {showSearch && (
-        <div className="border-b border-zinc-800/80 px-5 py-3">
-          <div className="relative flex items-center">
-            <Search className="pointer-events-none absolute left-3 h-4 w-4 text-zinc-500" />
-            <input
-              ref={searchInputRef}
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={`Search ${title.toLowerCase()}...`}
-              aria-label={`Search ${title}`}
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-900 py-2 pl-9 pr-12 text-sm text-zinc-100 placeholder-zinc-500 outline-none transition focus:border-indigo-500"
-            />
-            <kbd className="pointer-events-none absolute right-2.5 rounded border border-zinc-700 bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
-              Esc
-            </kbd>
-          </div>
-        </div>
-      )}
+        <Stack
+          direction="row"
+          sx={{
+            justifyContent: "space-between",
+            px: 1,
+            color: "text.secondary",
+          }}
+        >
+          <Typography variant="caption" sx={{ fontWeight: 600, textTransform: "uppercase" }}>
+            Item
+          </Typography>
+          <Stack direction="row" spacing={3}>
+            <Typography
+              variant="caption"
+              sx={{ width: 88, textAlign: "right", fontWeight: 600, textTransform: "uppercase" }}
+            >
+              Visitors
+            </Typography>
+            <Typography
+              variant="caption"
+              sx={{ width: 64, textAlign: "right", fontWeight: 600, textTransform: "uppercase" }}
+            >
+              {secondaryMetricLabel}
+            </Typography>
+          </Stack>
+        </Stack>
 
-      {/* Scrollable List */}
-      <div className="flex-1 overflow-y-auto px-5 py-3">
+        <Divider />
+
         {filteredRows.length === 0 ? (
-          <p className="py-12 text-center text-xs text-zinc-500">
-            No matching {title.toLowerCase()} found.
-          </p>
+          <CoreEmptyState title={`No matching ${title.toLowerCase()} found`} />
         ) : (
-          <ul className="space-y-1.5">
+          <Stack
+            component="ul"
+            spacing={1}
+            sx={{ m: 0, p: 0, listStyle: "none", maxHeight: 420, overflowY: "auto" }}
+          >
             {filteredRows.map((row) => {
-              const barPct = Math.max(
-                4,
-                Math.round((row.visitors / maxVisitors) * 100),
-              );
+              const barPct = Math.max(4, Math.round((row.visitors / maxVisitors) * 100));
               const sharePct =
-                totalVisitors > 0
-                  ? Math.round((row.visitors / totalVisitors) * 100)
-                  : 0;
+                totalVisitors > 0 ? Math.round((row.visitors / totalVisitors) * 100) : 0;
               const isFiltered = Boolean(
                 row.filterKey && filters?.[row.filterKey] === row.filterValue,
               );
 
               return (
-                <li
-                  key={row.key}
-                  className={`group/row relative overflow-hidden rounded-lg ${
-                    isFiltered ? "ring-1 ring-indigo-500/40" : ""
-                  }`}
-                >
-                  <div
-                    className={`absolute inset-y-0 left-0 rounded-lg ${
-                      isFiltered ? "bg-indigo-500/20" : "bg-zinc-800/75"
-                    }`}
-                    style={{ width: `${barPct}%` }}
-                  />
-                  <div className="relative flex items-center justify-between gap-3 px-3 py-2 text-xs">
-                    <span className="flex min-w-0 flex-1 items-center gap-2.5 font-medium text-zinc-200">
-                      {row.icon}
-                      <span className="truncate">{row.displayLabel}</span>
-                      {row.sublabel && (
-                        <span className="truncate text-zinc-500">
-                          / {row.sublabel}
-                        </span>
-                      )}
-                    </span>
+                <Box component="li" key={row.key}>
+                  <Paper
+                    variant="outlined"
+                    sx={{
+                      position: "relative",
+                      overflow: "hidden",
+                      bgcolor: "background.default",
+                      borderColor: isFiltered ? "primary.main" : "divider",
+                    }}
+                  >
+                    <Box
+                      aria-hidden="true"
+                      sx={{
+                        position: "absolute",
+                        inset: "0 auto 0 0",
+                        width: `${barPct}%`,
+                        bgcolor: isFiltered
+                          ? alpha(theme.palette.primary.main, 0.22)
+                          : alpha(theme.palette.primary.main, 0.1),
+                        pointerEvents: "none",
+                      }}
+                    />
+                    <Stack
+                      direction="row"
+                      spacing={1.5}
+                      sx={{
+                        position: "relative",
+                        px: 1.5,
+                        py: 1,
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                      }}
+                    >
+                      <Stack
+                        direction="row"
+                        spacing={1}
+                        sx={{ alignItems: "center", minWidth: 0, flex: 1 }}
+                      >
+                        {row.icon}
+                        <Typography variant="caption" noWrap sx={{ fontWeight: 500 }}>
+                          {row.displayLabel}
+                        </Typography>
+                        {row.sublabel && (
+                          <Typography variant="caption" color="text.secondary" noWrap>
+                            / {row.sublabel}
+                          </Typography>
+                        )}
+                      </Stack>
 
-                    <div className="flex shrink-0 items-center gap-3">
-                      <RowActions
-                        row={row}
-                        isFiltered={isFiltered}
-                        copiedKey={copiedKey}
-                        onCopy={handleCopy}
-                        onToggleFilter={onToggleFilter}
-                      />
-                      <div className="flex items-center gap-6 tabular-nums">
-                        <span className="flex w-24 items-center justify-end gap-2">
-                          <span className="text-zinc-400">
-                            {row.visitors > 0 && sharePct === 0
-                              ? "<1%"
-                              : `${sharePct}%`}
-                          </span>
-                          <span className="h-3 w-px bg-zinc-700/80" />
-                          <strong className="font-semibold text-zinc-100">
-                            {row.visitors.toLocaleString()}
-                          </strong>
-                        </span>
-                        <span className="w-16 text-right text-zinc-400">
-                          {row.events.toLocaleString()}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </li>
+                      <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", flexShrink: 0 }}>
+                        <RowActions
+                          row={row}
+                          isFiltered={isFiltered}
+                          copiedKey={copiedKey}
+                          onCopy={handleCopy}
+                          onToggleFilter={onToggleFilter}
+                        />
+                        <Stack
+                          direction="row"
+                          spacing={3}
+                          sx={{
+                            alignItems: "center",
+                            fontVariantNumeric: "tabular-nums",
+                          }}
+                        >
+                          <Typography variant="caption" sx={{ width: 88, textAlign: "right" }}>
+                            <Box component="span" sx={{ color: "text.secondary", mr: 0.75 }}>
+                              {row.visitors > 0 && sharePct === 0 ? "<1%" : `${sharePct}%`}
+                            </Box>
+                            <Box component="strong">{row.visitors.toLocaleString()}</Box>
+                          </Typography>
+                          <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            sx={{ width: 64, textAlign: "right" }}
+                          >
+                            {row.events.toLocaleString()}
+                          </Typography>
+                        </Stack>
+                      </Stack>
+                    </Stack>
+                  </Paper>
+                </Box>
               );
             })}
-          </ul>
+          </Stack>
         )}
-      </div>
-
-      {/* Footer Close Button */}
-      <form method="dialog" className="border-t border-zinc-800 bg-zinc-950 p-3">
-        <button
-          type="submit"
-          className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-4 py-2 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800 hover:text-white"
-        >
-          Close
-        </button>
-      </form>
-    </dialog>
+      </Stack>
+    </CoreDialog>
   );
+}
+
+function formatDeviceLabel(raw: string): string {
+  const clean = raw.trim().toLowerCase();
+  if (!clean) return "Desktop";
+  if (clean === "smarttv" || clean === "tv") return "Smart TV";
+  return clean.charAt(0).toUpperCase() + clean.slice(1);
 }
 
 export function BreakdownCard({
@@ -433,7 +523,11 @@ export function BreakdownCard({
         key: item.label,
         label: item.label,
         displayLabel:
-          kind === "country" ? formatCountryName(item.label) : item.label,
+          kind === "country"
+            ? formatCountryName(item.label)
+            : kind === "device"
+              ? formatDeviceLabel(item.label)
+              : item.label,
         filterValue: item.label,
         filterKey,
         visitors: item.uniqueVisitors,
@@ -458,84 +552,43 @@ export function BreakdownCard({
 
   return (
     <>
-      <section className="group/card relative flex h-full min-h-[340px] flex-col rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 pb-10">
-        <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-zinc-200">{title}</h3>
-          <span className="text-xs text-zinc-500">Events / Visitors</span>
-        </div>
-
+      <CoreSectionCard
+        title={title}
+        action={
+          <Typography variant="caption" color="text.secondary">
+            Events / Visitors
+          </Typography>
+        }
+        footer={
+          hasOverflow ? (
+            <Box sx={{ display: "flex", justifyContent: "center" }}>
+              <CoreButton
+                size="small"
+                variant="text"
+                startIconName="expand"
+                onClick={() => setExpanded(true)}
+                aria-label={`View all ${title} (${rows.length})`}
+              >
+                View all {rows.length}
+              </CoreButton>
+            </Box>
+          ) : undefined
+        }
+      >
         {visibleRows.length === 0 ? (
-          <p className="flex flex-1 items-center justify-center text-center text-xs text-zinc-500">
-            {emptyLabel}
-          </p>
+          <CoreEmptyState title={emptyLabel} />
         ) : (
-          <div className="relative flex-1">
-            <ul className="space-y-2">
-              {visibleRows.map((row) => {
-                const pct = Math.max(
-                  4,
-                  Math.round((row.events / maxEvents) * 100),
-                );
-                const isFiltered = Boolean(
-                  row.filterKey && filters?.[row.filterKey] === row.filterValue,
-                );
-
-                return (
-                  <li
-                    key={row.key}
-                    className={`group/row relative overflow-hidden rounded-lg ${
-                      isFiltered ? "ring-1 ring-indigo-500/40" : ""
-                    }`}
-                  >
-                    <div
-                      className={`absolute inset-y-0 left-0 rounded-lg ${
-                        isFiltered ? "bg-indigo-500/20" : "bg-indigo-500/12"
-                      }`}
-                      style={{ width: `${pct}%` }}
-                    />
-                    <div className="relative flex items-center justify-between gap-2 px-3 py-1.5 text-xs">
-                      <span className="flex min-w-0 items-center gap-2 pr-2 font-medium text-zinc-200">
-                        {row.icon}
-                        <span className="truncate">{row.displayLabel}</span>
-                      </span>
-                      <div className="flex shrink-0 items-center gap-2">
-                        <RowActions
-                          row={row}
-                          isFiltered={isFiltered}
-                          copiedKey={copiedKey}
-                          onCopy={handleCopy}
-                          onToggleFilter={onToggleFilter}
-                        />
-                        <span className="tabular-nums text-zinc-400">
-                          <strong className="font-semibold text-zinc-100">
-                            {row.events.toLocaleString()}
-                          </strong>{" "}
-                          <span className="text-zinc-500">({row.visitors})</span>
-                        </span>
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-
-            {hasOverflow && (
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-zinc-900 via-zinc-900/75 to-transparent"
-              />
-            )}
-          </div>
-        )}
-
-        {rows.length > 0 && (
-          <CardExpandPill
-            title={title}
-            totalCount={rows.length}
-            onOpen={() => setExpanded(true)}
+          <BreakdownRowList
+            rows={visibleRows}
+            maxMetric={maxEvents}
+            metricMode="events-first"
+            filters={filters}
+            copiedKey={copiedKey}
+            onCopy={handleCopy}
+            onToggleFilter={onToggleFilter}
           />
         )}
-      </section>
+      </CoreSectionCard>
 
       <BreakdownExpandedDialog
         open={expanded}
@@ -566,9 +619,6 @@ export function ReferrersCard({
   const [activeTab, setActiveTab] = useState<ReferrerTabId>("referrers");
   const [expanded, setExpanded] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const baseId = useId();
-  const refTabRef = useRef<HTMLButtonElement | null>(null);
-  const utmTabRef = useRef<HTMLButtonElement | null>(null);
 
   const referrerRows = useMemo<NormalizedBreakdownRow[]>(() => {
     return [...referrers]
@@ -621,7 +671,19 @@ export function ReferrersCard({
           events: item.sessions,
           sublabel: subParts.length > 0 ? subParts.join(" / ") : undefined,
           icon: (
-            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-zinc-800/80">
+            <Box
+              component="span"
+              sx={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: 20,
+                height: 20,
+                borderRadius: 0.75,
+                bgcolor: "rgba(255, 255, 255, 0.05)",
+                flexShrink: 0,
+              }}
+            >
               {mappedSource ? (
                 <CoreIconify
                   icon={mappedSource.icon}
@@ -629,9 +691,9 @@ export function ReferrersCard({
                   size={14}
                 />
               ) : (
-                <CoreIconify icon="lucide:tag" color="#818cf8" size={14} />
+                <CoreIcon name="label" size={14} color="primary" />
               )}
-            </span>
+            </Box>
           ),
         };
       });
@@ -639,7 +701,6 @@ export function ReferrersCard({
 
   const visibleReferrers = referrerRows.slice(0, MAX_CARD_ITEMS);
   const visibleUtm = utmRows.slice(0, MAX_CARD_ITEMS);
-
   const maxReferrerVisitors = referrerRows.reduce(
     (acc, item) => Math.max(acc, item.visitors),
     1,
@@ -659,239 +720,83 @@ export function ReferrersCard({
     }, 1500);
   }
 
-  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
-    if (
-      event.key !== "ArrowLeft" &&
-      event.key !== "ArrowRight" &&
-      event.key !== "Home" &&
-      event.key !== "End"
-    ) {
-      return;
-    }
-
-    event.preventDefault();
-    const nextTab: ReferrerTabId =
-      event.key === "Home"
-        ? "referrers"
-        : event.key === "End"
-          ? "utm"
-          : activeTab === "referrers"
-            ? "utm"
-            : "referrers";
-
-    setActiveTab(nextTab);
-    if (nextTab === "referrers") {
-      refTabRef.current?.focus();
-    } else {
-      utmTabRef.current?.focus();
-    }
-  }
-
-  const refTabId = `${baseId}-referrers-tab`;
-  const utmTabId = `${baseId}-utm-tab`;
   const activeRows = activeTab === "referrers" ? referrerRows : utmRows;
   const activeTitle =
     activeTab === "referrers" ? "Referrers" : "UTM Parameters";
 
   return (
     <>
-      <section className="group/card relative flex h-full min-h-[340px] flex-col rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 pb-10">
-        <div className="mb-4 flex items-center justify-between border-b border-zinc-800/80">
-          <div
-            role="tablist"
-            aria-label="Referrer and UTM views"
-            className="flex items-center gap-4"
-          >
-            <button
-              ref={refTabRef}
-              id={refTabId}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "referrers"}
-              tabIndex={activeTab === "referrers" ? 0 : -1}
-              onClick={() => setActiveTab("referrers")}
-              onKeyDown={handleTabKeyDown}
-              className={`relative pb-2.5 text-sm font-medium transition ${
-                activeTab === "referrers"
-                  ? "text-white after:absolute after:inset-x-0 after:bottom-0 after:border-b-2 after:border-indigo-400"
-                  : "text-zinc-400 hover:text-zinc-200"
-              }`}
-            >
-              Referrers
-            </button>
-            <button
-              ref={utmTabRef}
-              id={utmTabId}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "utm"}
-              tabIndex={activeTab === "utm" ? 0 : -1}
-              onClick={() => setActiveTab("utm")}
-              onKeyDown={handleTabKeyDown}
-              className={`relative pb-2.5 text-sm font-medium transition ${
-                activeTab === "utm"
-                  ? "text-white after:absolute after:inset-x-0 after:bottom-0 after:border-b-2 after:border-indigo-400"
-                  : "text-zinc-400 hover:text-zinc-200"
-              }`}
-            >
-              UTM Parameters
-            </button>
-          </div>
-          <span className="pb-2.5 text-xs uppercase tracking-wider text-zinc-500">
+      <CoreSectionCard
+        padding={2}
+        footer={
+          activeRows.length > MAX_CARD_ITEMS ? (
+            <Box sx={{ display: "flex", justifyContent: "center" }}>
+              <CoreButton
+                size="small"
+                variant="text"
+                startIconName="expand"
+                onClick={() => setExpanded(true)}
+                aria-label={`View all ${activeTitle} (${activeRows.length})`}
+              >
+                View all {activeRows.length}
+              </CoreButton>
+            </Box>
+          ) : undefined
+        }
+      >
+        <Stack
+          direction="row"
+          sx={{
+            alignItems: "center",
+            justifyContent: "space-between",
+            borderBottom: "1px solid",
+            borderColor: "divider",
+            mb: 2,
+          }}
+        >
+          <CoreTabs
+            variant="underline"
+            value={activeTab}
+            onChange={setActiveTab}
+            ariaLabel="Referrer and UTM views"
+            options={[
+              { value: "referrers", label: "Referrers" },
+              { value: "utm", label: "UTM Parameters" },
+            ]}
+          />
+          <Typography variant="caption" color="text.secondary" sx={{ pr: 0.5 }}>
             Visitors
-          </span>
-        </div>
+          </Typography>
+        </Stack>
 
-        <div
-          role="tabpanel"
-          aria-labelledby={refTabId}
-          hidden={activeTab !== "referrers"}
-          className={activeTab === "referrers" ? "flex flex-1 flex-col" : undefined}
-        >
-          {visibleReferrers.length === 0 ? (
-            <p className="flex flex-1 items-center justify-center text-center text-xs text-zinc-500">
-              No referrers recorded yet.
-            </p>
+        {activeTab === "referrers" ? (
+          visibleReferrers.length === 0 ? (
+            <CoreEmptyState title="No referrers recorded yet" />
           ) : (
-            <div className="relative flex-1">
-              <ul className="space-y-2">
-                {visibleReferrers.map((row) => {
-                  const pct = Math.max(
-                    4,
-                    Math.round((row.visitors / maxReferrerVisitors) * 100),
-                  );
-                  const isFiltered = Boolean(
-                    row.filterKey && filters?.[row.filterKey] === row.filterValue,
-                  );
-
-                  return (
-                    <li
-                      key={row.key}
-                      className={`group/row relative overflow-hidden rounded-lg ${
-                        isFiltered ? "ring-1 ring-indigo-500/40" : ""
-                      }`}
-                      title={`${row.label} • ${row.visitors.toLocaleString()} visitors (${row.events.toLocaleString()} pageviews)`}
-                    >
-                      <div
-                        className={`absolute inset-y-0 left-0 rounded-lg ${
-                          isFiltered ? "bg-indigo-500/20" : "bg-zinc-800/70"
-                        }`}
-                        style={{ width: `${pct}%` }}
-                      />
-                      <div className="relative flex items-center justify-between gap-2 px-3 py-1.5 text-xs">
-                        <span className="flex min-w-0 items-center gap-2.5 pr-2 font-medium text-zinc-200">
-                          {row.icon}
-                          <span className="truncate">{row.displayLabel}</span>
-                        </span>
-                        <div className="flex shrink-0 items-center gap-2">
-                          <RowActions
-                            row={row}
-                            isFiltered={isFiltered}
-                            copiedKey={copiedKey}
-                            onCopy={handleCopy}
-                            onToggleFilter={onToggleFilter}
-                          />
-                          <span className="font-semibold tabular-nums text-zinc-100">
-                            {row.visitors.toLocaleString()}
-                          </span>
-                        </div>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-              {referrerRows.length > MAX_CARD_ITEMS && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-zinc-900 via-zinc-900/75 to-transparent"
-                />
-              )}
-            </div>
-          )}
-        </div>
-
-        <div
-          role="tabpanel"
-          aria-labelledby={utmTabId}
-          hidden={activeTab !== "utm"}
-          className={activeTab === "utm" ? "flex flex-1 flex-col" : undefined}
-        >
-          {visibleUtm.length === 0 ? (
-            <p className="flex flex-1 items-center justify-center text-center text-xs text-zinc-500">
-              No UTM parameters recorded yet.
-            </p>
-          ) : (
-            <div className="relative flex-1">
-              <ul className="space-y-2">
-                {visibleUtm.map((row) => {
-                  const pct = Math.max(
-                    4,
-                    Math.round((row.visitors / maxUtmVisitors) * 100),
-                  );
-                  const isFiltered = Boolean(
-                    row.filterKey && filters?.[row.filterKey] === row.filterValue,
-                  );
-
-                  return (
-                    <li
-                      key={row.key}
-                      className={`group/row relative overflow-hidden rounded-lg ${
-                        isFiltered ? "ring-1 ring-indigo-500/40" : ""
-                      }`}
-                    >
-                      <div
-                        className={`absolute inset-y-0 left-0 rounded-lg ${
-                          isFiltered ? "bg-indigo-500/25" : "bg-indigo-500/15"
-                        }`}
-                        style={{ width: `${pct}%` }}
-                      />
-                      <div className="relative flex items-center justify-between gap-2 px-3 py-1.5 text-xs">
-                        <span className="flex min-w-0 items-center gap-2 pr-2">
-                          {row.icon}
-                          <span className="truncate font-medium text-zinc-200">
-                            {row.displayLabel}
-                          </span>
-                          {row.sublabel && (
-                            <span className="truncate text-zinc-500">
-                              / {row.sublabel}
-                            </span>
-                          )}
-                        </span>
-                        <div className="flex shrink-0 items-center gap-2">
-                          <RowActions
-                            row={row}
-                            isFiltered={isFiltered}
-                            copiedKey={copiedKey}
-                            onCopy={handleCopy}
-                            onToggleFilter={onToggleFilter}
-                          />
-                          <span className="font-semibold tabular-nums text-zinc-100">
-                            {row.visitors.toLocaleString()}
-                          </span>
-                        </div>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-              {utmRows.length > MAX_CARD_ITEMS && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-zinc-900 via-zinc-900/75 to-transparent"
-                />
-              )}
-            </div>
-          )}
-        </div>
-
-        {activeRows.length > 0 && (
-          <CardExpandPill
-            title={activeTitle}
-            totalCount={activeRows.length}
-            onOpen={() => setExpanded(true)}
+            <BreakdownRowList
+              rows={visibleReferrers}
+              maxMetric={maxReferrerVisitors}
+              metricMode="visitors-only"
+              filters={filters}
+              copiedKey={copiedKey}
+              onCopy={handleCopy}
+              onToggleFilter={onToggleFilter}
+            />
+          )
+        ) : visibleUtm.length === 0 ? (
+          <CoreEmptyState title="No UTM parameters recorded yet" />
+        ) : (
+          <BreakdownRowList
+            rows={visibleUtm}
+            maxMetric={maxUtmVisitors}
+            metricMode="visitors-only"
+            filters={filters}
+            copiedKey={copiedKey}
+            onCopy={handleCopy}
+            onToggleFilter={onToggleFilter}
           />
         )}
-      </section>
+      </CoreSectionCard>
 
       <BreakdownExpandedDialog
         open={expanded}
