@@ -1,9 +1,20 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Flame, Monitor, Smartphone, Tablet } from "lucide-react";
-import { CoreAutocomplete } from "@/components/core/CoreAutocomplete";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { HeatmapPoint } from "@/lib/types";
+import {
+  CoreAutocomplete,
+  CoreBox,
+  CoreChip,
+  CoreEmptyState,
+  CoreIcon,
+  CorePaper,
+  CoreSectionCard,
+  CoreStack,
+  CoreTabs,
+  CoreText,
+  type CoreTabOption,
+} from "@/components/core";
 
 interface Props {
   points: HeatmapPoint[];
@@ -13,6 +24,68 @@ interface Props {
   onDeviceChange: (device: string) => void;
   selectedPath: string;
   selectedDevice: string;
+}
+
+type SignalFilter = "all" | "regular" | "rage" | "dead";
+
+interface DotCellData {
+  col: number;
+  row: number;
+  count: number;
+  rageCount: number;
+  deadCount: number;
+  primaryPoint: HeatmapPoint;
+  points: HeatmapPoint[];
+}
+
+interface DotPalette {
+  solid: string;
+  ring: string;
+  halo: string;
+}
+
+const TARGET_CELL_PITCH_PX = 24;
+
+function getDefaultGridDimensions(
+  isMobile: boolean,
+  isTablet: boolean,
+): { cols: number; rows: number } {
+  if (isMobile) return { cols: 14, rows: 22 };
+  if (isTablet) return { cols: 22, rows: 14 };
+  return { cols: 28, rows: 18 };
+}
+
+function getSignalPalette(
+  rageCount: number,
+  deadCount: number,
+  ratio: number,
+): DotPalette {
+  if (rageCount > 0) {
+    return {
+      solid: "#ef4444",
+      ring: "rgba(239, 68, 68, 0.24)",
+      halo: "rgba(239, 68, 68, 0.32)",
+    };
+  }
+  if (deadCount > 0) {
+    return {
+      solid: "#f59e0b",
+      ring: "rgba(245, 158, 11, 0.24)",
+      halo: "rgba(245, 158, 11, 0.32)",
+    };
+  }
+  if (ratio > 0.65) {
+    return {
+      solid: "#22c55e",
+      ring: "rgba(34, 197, 94, 0.24)",
+      halo: "rgba(34, 197, 94, 0.3)",
+    };
+  }
+  return {
+    solid: "#3b82f6",
+    ring: "rgba(59, 130, 246, 0.24)",
+    halo: "rgba(59, 130, 246, 0.28)",
+  };
 }
 
 export function ClickHeatmap({
@@ -25,9 +98,57 @@ export function ClickHeatmap({
   selectedDevice,
 }: Props) {
   const [hoveredPoint, setHoveredPoint] = useState<HeatmapPoint | null>(null);
-  const [signalFilter, setSignalFilter] = useState<
-    "all" | "regular" | "rage" | "dead"
-  >("all");
+  const [signalFilter, setSignalFilter] = useState<SignalFilter>("all");
+  const canvasRef = useRef<HTMLDivElement>(null);
+
+  const isMobileViewport = selectedDevice.toLowerCase() === "mobile";
+  const isTabletViewport = selectedDevice.toLowerCase() === "tablet";
+
+  const defaultDimensions = useMemo(
+    () => getDefaultGridDimensions(isMobileViewport, isTabletViewport),
+    [isMobileViewport, isTabletViewport],
+  );
+  const [measuredGrid, setMeasuredGrid] = useState<{
+    cols: number;
+    rows: number;
+  } | null>(null);
+
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return;
+
+    const updateSize = (width: number, height: number) => {
+      if (width <= 0 || height <= 0) return;
+      const nextCols = Math.max(
+        10,
+        Math.min(40, Math.floor(width / TARGET_CELL_PITCH_PX)),
+      );
+      const nextRows = Math.max(
+        10,
+        Math.min(28, Math.floor(height / TARGET_CELL_PITCH_PX)),
+      );
+      setMeasuredGrid((prev) =>
+        prev && prev.cols === nextCols && prev.rows === nextRows
+          ? prev
+          : { cols: nextCols, rows: nextRows },
+      );
+    };
+
+    const rect = el.getBoundingClientRect();
+    updateSize(rect.width, rect.height);
+
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        updateSize(entry.contentRect.width, entry.contentRect.height);
+      }
+    });
+    observer.observe(el);
+
+    return () => observer.disconnect();
+  }, [selectedDevice]);
+
+  const cols = measuredGrid?.cols ?? defaultDimensions.cols;
+  const rows = measuredGrid?.rows ?? defaultDimensions.rows;
 
   const filteredPoints = useMemo(() => {
     return points.filter((p) => {
@@ -42,11 +163,6 @@ export function ClickHeatmap({
     });
   }, [points, selectedPath, selectedDevice, signalFilter]);
 
-  const maxCount = useMemo(
-    () => Math.max(...filteredPoints.map((p) => p.count), 1),
-    [filteredPoints],
-  );
-
   const totalClicks = useMemo(
     () => filteredPoints.reduce((s, p) => s + p.count, 0),
     [filteredPoints],
@@ -60,325 +176,776 @@ export function ClickHeatmap({
     [filteredPoints],
   );
 
+  const signalTabOptions: readonly CoreTabOption<SignalFilter>[] = useMemo(
+    () => [
+      { value: "all", label: `All (${totalClicks})` },
+      { value: "regular", label: "Regular" },
+      { value: "rage", label: `Rage (${totalRage})` },
+      { value: "dead", label: `Dead (${totalDead})` },
+    ],
+    [totalClicks, totalRage, totalDead],
+  );
+
+  const { cellMap, maxCellCount, neighborColorMap } = useMemo(() => {
+    const map = new Map<string, DotCellData>();
+    for (const pt of filteredPoints) {
+      const col = Math.min(
+        cols - 1,
+        Math.max(0, Math.floor((pt.xPct / 100) * cols)),
+      );
+      const row = Math.min(
+        rows - 1,
+        Math.max(0, Math.floor((pt.yPct / 100) * rows)),
+      );
+      const key = `${col}:${row}`;
+      const existing = map.get(key);
+      if (!existing) {
+        map.set(key, {
+          col,
+          row,
+          count: pt.count,
+          rageCount: pt.rageCount,
+          deadCount: pt.deadCount,
+          primaryPoint: pt,
+          points: [pt],
+        });
+      } else {
+        existing.count += pt.count;
+        existing.rageCount += pt.rageCount;
+        existing.deadCount += pt.deadCount;
+        existing.points.push(pt);
+        if (pt.count > existing.primaryPoint.count) {
+          existing.primaryPoint = pt;
+        }
+      }
+    }
+
+    let maxCount = 1;
+    for (const cell of map.values()) {
+      if (cell.count > maxCount) maxCount = cell.count;
+    }
+
+    const neighbors = new Map<string, string>();
+    for (const cell of map.values()) {
+      const ratio = cell.count / maxCount;
+      if (ratio < 0.35) continue;
+      const palette = getSignalPalette(cell.rageCount, cell.deadCount, ratio);
+      const offsets = [
+        [-1, 0],
+        [1, 0],
+        [0, -1],
+        [0, 1],
+      ] as const;
+      for (const [dx, dy] of offsets) {
+        const nx = cell.col + dx;
+        const ny = cell.row + dy;
+        if (nx < 0 || nx >= cols || ny < 0 || ny >= rows) continue;
+        const nKey = `${nx}:${ny}`;
+        if (!map.has(nKey) && !neighbors.has(nKey)) {
+          neighbors.set(nKey, palette.halo);
+        }
+      }
+    }
+
+    return {
+      cellMap: map,
+      maxCellCount: maxCount,
+      neighborColorMap: neighbors,
+    };
+  }, [filteredPoints, cols, rows]);
+
   const topHotspots = useMemo(
     () => [...filteredPoints].sort((a, b) => b.count - a.count).slice(0, 6),
     [filteredPoints],
   );
 
-  const isMobileViewport = selectedDevice.toLowerCase() === "mobile";
-  const isTabletViewport = selectedDevice.toLowerCase() === "tablet";
+  const totalGridDots = cols * rows;
+  const readoutOnLeft = Boolean(
+    hoveredPoint && hoveredPoint.xPct > 55 && hoveredPoint.yPct < 45,
+  );
 
   return (
-    <div className="space-y-5">
+    <CoreStack spacing={3}>
       {/* Controls Bar */}
-      <div className="pulse-card flex flex-wrap items-end justify-between gap-4 p-4">
-        <div className="flex flex-wrap gap-4">
-          <div className="w-full sm:w-72">
-            <label
-              htmlFor="heatmap-path-select"
-              className="mb-1.5 block text-xs font-medium text-slate-400"
-            >
-              Page Path
-            </label>
-            <CoreAutocomplete
-              inputId="heatmap-path-select"
-              inputName="heatmapPath"
-              ariaLabel="Select page path for heatmap"
-              value={selectedPath || null}
-              onChange={(_, newValue) => {
-                if (newValue) {
-                  onPathChange(newValue);
-                }
-              }}
-              options={paths}
-              disableClearable
-              placeholder="Select page path"
-            />
-          </div>
-          <div className="w-full sm:w-48">
-            <label
-              htmlFor="heatmap-device-select"
-              className="mb-1.5 block text-xs font-medium text-slate-400"
-            >
-              Device Viewport
-            </label>
-            <CoreAutocomplete
-              inputId="heatmap-device-select"
-              inputName="heatmapDevice"
-              ariaLabel="Select device type for heatmap"
-              value={selectedDevice || null}
-              onChange={(_, newValue) => onDeviceChange(newValue ?? "")}
-              options={devices}
-              placeholder="All devices"
-            />
-          </div>
-        </div>
-
-        <div
-          role="group"
-          aria-label="Filter click signal type"
-          className="flex flex-wrap rounded-xl border border-slate-800 bg-slate-900/80 p-0.5 text-xs"
+      <CoreSectionCard padding={2}>
+        <CoreStack
+          direction={{ xs: "column", md: "row" }}
+          spacing={2}
+          alignItems={{ xs: "stretch", md: "flex-end" }}
+          justifyContent="space-between"
         >
-          {(
-            [
-              { id: "all", label: `All (${totalClicks})` },
-              { id: "regular", label: "Regular" },
-              { id: "rage", label: `Rage (${totalRage})` },
-              { id: "dead", label: `Dead (${totalDead})` },
-            ] as const
-          ).map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              aria-pressed={signalFilter === opt.id}
-              onClick={() => setSignalFilter(opt.id)}
-              className={`rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
-                signalFilter === opt.id
-                  ? "bg-indigo-500/20 text-indigo-200 ring-1 ring-indigo-400/35"
-                  : "text-slate-400 hover:text-slate-200"
-              }`}
+          <CoreStack
+            direction={{ xs: "column", sm: "row" }}
+            spacing={2}
+            sx={{ flex: 1, minWidth: 0 }}
+          >
+            <CoreBox sx={{ width: { xs: "100%", sm: 280 }, minWidth: 0 }}>
+              <CoreText
+                component="label"
+                htmlFor="heatmap-path-select"
+                variant="caption"
+                tone="secondary"
+                sx={{ display: "block", mb: 0.75, fontWeight: 500 }}
+              >
+                Page Path
+              </CoreText>
+              <CoreAutocomplete
+                inputId="heatmap-path-select"
+                inputName="heatmapPath"
+                ariaLabel="Select page path for heatmap"
+                value={selectedPath || null}
+                onChange={(_, newValue) => {
+                  if (newValue) {
+                    onPathChange(newValue);
+                  }
+                }}
+                options={paths}
+                disableClearable
+                placeholder="Select page path"
+              />
+            </CoreBox>
+
+            <CoreBox sx={{ width: { xs: "100%", sm: 200 }, minWidth: 0 }}>
+              <CoreText
+                component="label"
+                htmlFor="heatmap-device-select"
+                variant="caption"
+                tone="secondary"
+                sx={{ display: "block", mb: 0.75, fontWeight: 500 }}
+              >
+                Device Viewport
+              </CoreText>
+              <CoreAutocomplete
+                inputId="heatmap-device-select"
+                inputName="heatmapDevice"
+                ariaLabel="Select device type for heatmap"
+                value={selectedDevice || null}
+                onChange={(_, newValue) => onDeviceChange(newValue ?? "")}
+                options={devices}
+                placeholder="All devices"
+              />
+            </CoreBox>
+          </CoreStack>
+
+          <CoreTabs
+            variant="pill"
+            size="small"
+            value={signalFilter}
+            onChange={setSignalFilter}
+            ariaLabel="Filter click signal type"
+            options={signalTabOptions}
+          />
+        </CoreStack>
+      </CoreSectionCard>
+
+      {/* Heatmap Stage + Top Coordinate Clusters */}
+      <CoreBox
+        sx={{
+          display: "grid",
+          gap: 2.5,
+          gridTemplateColumns: {
+            xs: "minmax(0, 1fr)",
+            lg: "minmax(0, 1fr) 360px",
+            xl: "minmax(0, 1fr) 400px",
+          },
+          alignItems: "start",
+        }}
+      >
+        <CoreSectionCard
+          title="Click Density Map"
+          subtitle={`${cols} × ${rows} spatial dot grid (${totalGridDots.toLocaleString()} points) for ${selectedPath || "/"}`}
+          action={
+            <CoreStack
+              direction="row"
+              spacing={1.5}
+              alignItems="center"
+              sx={{ flexWrap: "wrap" }}
             >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-      </div>
+              <CoreStack
+                direction="row"
+                spacing={1.5}
+                alignItems="center"
+                sx={{ flexWrap: "wrap" }}
+              >
+                <CoreStack direction="row" spacing={0.75} alignItems="center">
+                  <CoreBox
+                    aria-hidden="true"
+                    sx={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: "50%",
+                      bgcolor: "#3b82f6",
+                    }}
+                  />
+                  <CoreText variant="caption" tone="secondary">
+                    Regular
+                  </CoreText>
+                </CoreStack>
+                <CoreStack direction="row" spacing={0.75} alignItems="center">
+                  <CoreBox
+                    aria-hidden="true"
+                    sx={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: "50%",
+                      bgcolor: "#22c55e",
+                    }}
+                  />
+                  <CoreText variant="caption" tone="secondary">
+                    High
+                  </CoreText>
+                </CoreStack>
+                <CoreStack direction="row" spacing={0.75} alignItems="center">
+                  <CoreBox
+                    aria-hidden="true"
+                    sx={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: "50%",
+                      bgcolor: "#ef4444",
+                    }}
+                  />
+                  <CoreText variant="caption" tone="secondary">
+                    Rage
+                  </CoreText>
+                </CoreStack>
+                <CoreStack direction="row" spacing={0.75} alignItems="center">
+                  <CoreBox
+                    aria-hidden="true"
+                    sx={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: "50%",
+                      bgcolor: "#f59e0b",
+                    }}
+                  />
+                  <CoreText variant="caption" tone="secondary">
+                    Dead
+                  </CoreText>
+                </CoreStack>
+              </CoreStack>
 
-      {/* Heatmap Stage + Top Hotspots Sidebar */}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px]">
-        <section className="pulse-card min-w-0 p-5">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Flame className="h-4 w-4 text-indigo-400" aria-hidden="true" />
-              <h2 className="text-sm font-semibold text-white">
-                Click Density Map
-              </h2>
-              <span className="rounded-full border border-slate-800 bg-slate-900 px-2 py-0.5 text-[11px] tabular-nums text-slate-400">
-                {filteredPoints.length} hotspots
-              </span>
-            </div>
-            <div className="flex items-center gap-4 text-[11px] text-slate-400">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]" />
-                Regular
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_#f43f5e]" />
-                Rage
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]" />
-                Dead
-              </span>
-            </div>
-          </div>
-
+              <CoreChip
+                variant="outlined"
+                label={`${filteredPoints.length} hotspots`}
+              />
+            </CoreStack>
+          }
+          sx={{ minWidth: 0 }}
+        >
           {/* Browser Wireframe Shell */}
-          <div
-            className={`mx-auto overflow-hidden rounded-2xl border border-slate-800 bg-[#060911] shadow-2xl transition-all ${
-              isMobileViewport
-                ? "max-w-[340px]"
+          <CoreBox
+            sx={{
+              mx: "auto",
+              width: "100%",
+              maxWidth: isMobileViewport
+                ? 360
                 : isTabletViewport
-                  ? "max-w-[540px]"
-                  : "w-full"
-            }`}
+                  ? 560
+                  : "100%",
+              borderRadius: "8px",
+              border: "1px solid",
+              borderColor: "divider",
+              bgcolor: "background.default",
+              overflow: "hidden",
+            }}
           >
             {/* Browser Top Bar */}
-            <div className="flex items-center justify-between border-b border-slate-800/80 bg-slate-900/90 px-3.5 py-2 text-[11px]">
-              <div className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-rose-500/60" />
-                <span className="h-2.5 w-2.5 rounded-full bg-amber-500/60" />
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/60" />
-              </div>
-              <div className="mx-3 min-w-0 flex-1 truncate rounded-md border border-slate-800 bg-slate-950/90 px-2.5 py-0.5 text-center font-mono text-[10px] text-slate-300">
-                {selectedPath || "/"}
-              </div>
-              <div className="flex items-center gap-1 text-slate-400">
-                {isMobileViewport ? (
-                  <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : isTabletViewport ? (
-                  <Tablet className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
-                  <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-              </div>
-            </div>
-
-            {/* Viewport Surface (aspect-locked circular heat blobs) */}
-            <div
-              className={`relative w-full overflow-hidden bg-[#080d1a] ${
-                isMobileViewport ? "aspect-[9/14]" : "aspect-[16/10]"
-              }`}
-              style={{
-                backgroundImage:
-                  "linear-gradient(to right, rgba(148,163,184,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.06) 1px, transparent 1px)",
-                backgroundSize: "10% 10%",
+            <CoreStack
+              direction="row"
+              spacing={1.5}
+              alignItems="center"
+              justifyContent="space-between"
+              sx={{
+                px: 1.75,
+                py: 1,
+                borderBottom: "1px solid",
+                borderColor: "divider",
+                bgcolor: "#0f0f12",
               }}
             >
-              {/* Subtle wireframe hints */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-4 top-3 h-7 rounded-lg border border-dashed border-slate-800/70 bg-slate-900/20"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-1/2 border-t border-dashed border-indigo-500/20"
+              <CoreStack direction="row" spacing={0.75} alignItems="center">
+                <CoreBox
+                  aria-hidden="true"
+                  sx={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: "50%",
+                    bgcolor: "rgba(255, 255, 255, 0.18)",
+                  }}
+                />
+                <CoreBox
+                  aria-hidden="true"
+                  sx={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: "50%",
+                    bgcolor: "rgba(255, 255, 255, 0.18)",
+                  }}
+                />
+                <CoreBox
+                  aria-hidden="true"
+                  sx={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: "50%",
+                    bgcolor: "rgba(255, 255, 255, 0.18)",
+                  }}
+                />
+              </CoreStack>
+
+              <CoreBox
+                sx={{
+                  flex: 1,
+                  minWidth: 0,
+                  px: 1.5,
+                  py: 0.35,
+                  borderRadius: "4px",
+                  border: "1px solid",
+                  borderColor: "divider",
+                  bgcolor: "background.default",
+                  textAlign: "center",
+                }}
               >
-                <span className="ml-2 -translate-y-1/2 rounded bg-slate-950/90 px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-slate-500">
-                  50% Viewport
-                </span>
-              </div>
+                <CoreText
+                  variant="caption"
+                  mono
+                  truncate
+                  sx={{ display: "block", fontSize: "0.7rem" }}
+                >
+                  {selectedPath || "/"}
+                </CoreText>
+              </CoreBox>
 
-              {/* Circular Heat Blobs */}
-              {filteredPoints.map((point, idx) => {
-                const ratio = point.count / maxCount;
-                const sizePx = Math.round(18 + ratio * 38);
-                const isHovered = hoveredPoint === point;
+              <CoreBox
+                sx={{
+                  color: "text.secondary",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <CoreIcon
+                  name={
+                    isMobileViewport
+                      ? "smartphone"
+                      : isTabletViewport
+                        ? "tablet"
+                        : "laptop"
+                  }
+                  size={15}
+                />
+              </CoreBox>
+            </CoreStack>
 
-                const rgb =
-                  point.rageCount > 0
-                    ? "244, 63, 94"
-                    : point.deadCount > 0
-                      ? "251, 191, 36"
-                      : ratio > 0.65
-                        ? "16, 185, 129"
-                        : "34, 211, 238";
+            {/* Full Dot-Matrix Viewport Surface */}
+            <CoreBox
+              ref={canvasRef}
+              sx={{
+                position: "relative",
+                width: "100%",
+                aspectRatio: isMobileViewport ? "9 / 14" : "16 / 10",
+                bgcolor: "#050507",
+                p: 1.25,
+                overflow: "hidden",
+              }}
+            >
+              {/* Uniform 50% Fold Line */}
+              <CoreBox
+                aria-hidden="true"
+                sx={{
+                  pointerEvents: "none",
+                  position: "absolute",
+                  left: 0,
+                  right: 0,
+                  top: "50%",
+                  borderTop: "1px dashed rgba(255, 255, 255, 0.12)",
+                  zIndex: 1,
+                }}
+              >
+                <CoreText
+                  component="span"
+                  variant="caption"
+                  tone="secondary"
+                  sx={{
+                    position: "absolute",
+                    left: 10,
+                    top: -10,
+                    px: 0.75,
+                    py: 0.1,
+                    borderRadius: "4px",
+                    bgcolor: "#050507",
+                    fontSize: "0.625rem",
+                    letterSpacing: "0.06em",
+                    textTransform: "uppercase",
+                  }}
+                >
+                  50% Fold
+                </CoreText>
+              </CoreBox>
 
-                return (
-                  <button
-                    key={`${point.xPct}-${point.yPct}-${point.deviceType}-${idx}`}
-                    type="button"
-                    aria-label={`${point.count} clicks at ${point.xPct.toFixed(0)}%, ${point.yPct.toFixed(0)}%${point.topText ? ` on ${point.topText}` : ""}`}
-                    onMouseEnter={() => setHoveredPoint(point)}
-                    onFocus={() => setHoveredPoint(point)}
-                    onMouseLeave={() => setHoveredPoint(null)}
-                    style={{
-                      left: `${point.xPct}%`,
-                      top: `${point.yPct}%`,
-                      width: `${sizePx}px`,
-                      height: `${sizePx}px`,
-                      background: `radial-gradient(circle, rgba(${rgb}, 0.92) 0%, rgba(${rgb}, 0.45) 40%, rgba(${rgb}, 0) 72%)`,
-                    }}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full transition-transform duration-150 focus-visible:outline-2 focus-visible:outline-white ${
-                      isHovered ? "z-20 scale-125" : "z-10 hover:scale-125"
-                    }`}
+              {/* Full Grid of Evenly Spaced Dots */}
+              <CoreBox
+                sx={{
+                  position: "relative",
+                  zIndex: 2,
+                  width: "100%",
+                  height: "100%",
+                  display: "grid",
+                  gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+                  gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
+                  placeItems: "center",
+                }}
+              >
+                {Array.from({ length: totalGridDots }, (_, index) => {
+                  const col = index % cols;
+                  const row = Math.floor(index / cols);
+                  const key = `${col}:${row}`;
+                  const cell = cellMap.get(key);
+
+                  if (!cell) {
+                    const neighborHalo = neighborColorMap.get(key);
+                    return (
+                      <CoreBox
+                        key={key}
+                        aria-hidden="true"
+                        sx={{
+                          width: neighborHalo ? 5 : 3.5,
+                          height: neighborHalo ? 5 : 3.5,
+                          borderRadius: "50%",
+                          bgcolor:
+                            neighborHalo ?? "rgba(255, 255, 255, 0.12)",
+                          transition: "background-color 150ms ease",
+                        }}
+                      />
+                    );
+                  }
+
+                  const ratio = cell.count / maxCellCount;
+                  const dotSize = Math.round(7 + ratio * 7);
+                  const palette = getSignalPalette(
+                    cell.rageCount,
+                    cell.deadCount,
+                    ratio,
+                  );
+                  const isActive = Boolean(
+                    hoveredPoint &&
+                      cell.points.some((pt) => pt === hoveredPoint),
+                  );
+                  const labelText =
+                    cell.primaryPoint.topText &&
+                    cell.primaryPoint.topText !== "(no text)"
+                      ? ` on ${cell.primaryPoint.topText}`
+                      : "";
+
+                  return (
+                    <CoreBox
+                      key={key}
+                      component="button"
+                      type="button"
+                      aria-label={`${cell.count} clicks at ${cell.primaryPoint.xPct.toFixed(0)}%, ${cell.primaryPoint.yPct.toFixed(0)}%${labelText}`}
+                      onMouseEnter={() => setHoveredPoint(cell.primaryPoint)}
+                      onFocus={() => setHoveredPoint(cell.primaryPoint)}
+                      onMouseLeave={() => setHoveredPoint(null)}
+                      onBlur={() => setHoveredPoint(null)}
+                      onClick={() => setHoveredPoint(cell.primaryPoint)}
+                      sx={{
+                        width: "100%",
+                        height: "100%",
+                        minWidth: 16,
+                        minHeight: 16,
+                        p: 0,
+                        border: 0,
+                        bgcolor: "transparent",
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        position: "relative",
+                        zIndex: isActive ? 4 : 2,
+                        "&:focus-visible": {
+                          outline: "2px solid #60a5fa",
+                          outlineOffset: "-2px",
+                          borderRadius: "4px",
+                        },
+                      }}
+                    >
+                      <CoreBox
+                        component="span"
+                        aria-hidden="true"
+                        sx={{
+                          width: dotSize,
+                          height: dotSize,
+                          borderRadius: "50%",
+                          bgcolor: palette.solid,
+                          boxShadow: isActive
+                            ? `0 0 0 2px #ffffff, 0 0 0 5px ${palette.ring}`
+                            : `0 0 0 3px ${palette.ring}`,
+                          transform: isActive ? "scale(1.2)" : "scale(1)",
+                          transition:
+                            "transform 150ms ease, box-shadow 150ms ease",
+                        }}
+                      />
+                    </CoreBox>
+                  );
+                })}
+              </CoreBox>
+
+              {/* Hover / Focus Readout Card */}
+              {hoveredPoint ? (
+                <CorePaper
+                  variant="outlined"
+                  sx={{
+                    pointerEvents: "none",
+                    position: "absolute",
+                    top: 12,
+                    ...(readoutOnLeft ? { left: 12 } : { right: 12 }),
+                    zIndex: 10,
+                    maxWidth: 260,
+                    p: 1.5,
+                    bgcolor: "rgba(8, 8, 10, 0.94)",
+                    borderColor: "rgba(255, 255, 255, 0.18)",
+                  }}
+                >
+                  <CoreStack
+                    direction="row"
+                    spacing={1.5}
+                    alignItems="center"
+                    justifyContent="space-between"
                   >
-                    <span
-                      aria-hidden="true"
-                      className="absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/90 shadow"
-                    />
-                  </button>
+                    <CoreText variant="body2" sx={{ fontWeight: 600 }}>
+                      {hoveredPoint.count} clicks
+                    </CoreText>
+                    <CoreText
+                      variant="caption"
+                      tone="secondary"
+                      mono
+                      sx={{ fontSize: "0.6875rem" }}
+                    >
+                      ({hoveredPoint.xPct.toFixed(0)}%,{" "}
+                      {hoveredPoint.yPct.toFixed(0)}%)
+                    </CoreText>
+                  </CoreStack>
+
+                  {hoveredPoint.rageCount > 0 ? (
+                    <CoreText
+                      variant="caption"
+                      tone="error"
+                      sx={{ display: "block", mt: 0.5 }}
+                    >
+                      {hoveredPoint.rageCount} rage clicks
+                    </CoreText>
+                  ) : null}
+
+                  {hoveredPoint.deadCount > 0 ? (
+                    <CoreText
+                      variant="caption"
+                      tone="warning"
+                      sx={{ display: "block", mt: 0.25 }}
+                    >
+                      {hoveredPoint.deadCount} dead clicks
+                    </CoreText>
+                  ) : null}
+
+                  {hoveredPoint.topText ? (
+                    <CoreText
+                      variant="caption"
+                      truncate
+                      sx={{ display: "block", mt: 0.5 }}
+                    >
+                      &quot;{hoveredPoint.topText}&quot;
+                    </CoreText>
+                  ) : null}
+
+                  <CoreText
+                    variant="caption"
+                    tone="accent"
+                    mono
+                    truncate
+                    sx={{ display: "block", mt: 0.25, fontSize: "0.6875rem" }}
+                  >
+                    {hoveredPoint.topSelector}
+                  </CoreText>
+                </CorePaper>
+              ) : null}
+
+              {filteredPoints.length === 0 ? (
+                <CoreBox
+                  sx={{
+                    position: "absolute",
+                    inset: 0,
+                    zIndex: 5,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    p: 3,
+                    bgcolor: "rgba(5, 5, 7, 0.65)",
+                  }}
+                >
+                  <CoreEmptyState
+                    icon={<CoreIcon name="heatmap" size={28} />}
+                    title="No click clusters recorded"
+                    description={`No click coordinates recorded for ${selectedPath || "this page"}${selectedDevice ? ` on ${selectedDevice}` : ""}.`}
+                  />
+                </CoreBox>
+              ) : null}
+            </CoreBox>
+          </CoreBox>
+        </CoreSectionCard>
+
+        {/* Top Coordinate Clusters Sidebar */}
+        <CoreSectionCard
+          title="Top Coordinate Clusters"
+          subtitle={`Highest click density zones on ${selectedPath || "/"}`}
+          sx={{ minWidth: 0, overflow: "hidden" }}
+        >
+          {topHotspots.length === 0 ? (
+            <CoreEmptyState
+              icon={<CoreIcon name="click" size={26} />}
+              title="No clusters yet"
+              description="Select a route with click data to inspect coordinate clusters."
+            />
+          ) : (
+            <CoreStack
+              component="ul"
+              spacing={1.25}
+              sx={{ listStyle: "none", m: 0, p: 0, minWidth: 0 }}
+            >
+              {topHotspots.map((pt, idx) => {
+                const isSelected = hoveredPoint === pt;
+                return (
+                  <CoreBox
+                    component="li"
+                    key={`${pt.xPct}-${pt.yPct}-${idx}`}
+                    sx={{ minWidth: 0 }}
+                  >
+                    <CorePaper
+                      component="button"
+                      type="button"
+                      variant="outlined"
+                      onMouseEnter={() => setHoveredPoint(pt)}
+                      onMouseLeave={() => setHoveredPoint(null)}
+                      onFocus={() => setHoveredPoint(pt)}
+                      onBlur={() => setHoveredPoint(null)}
+                      onClick={() => setHoveredPoint(pt)}
+                      sx={{
+                        display: "block",
+                        width: "100%",
+                        minWidth: 0,
+                        overflow: "hidden",
+                        p: 1.5,
+                        textAlign: "left",
+                        cursor: "pointer",
+                        bgcolor: isSelected
+                          ? "rgba(59, 130, 246, 0.1)"
+                          : "background.default",
+                        borderColor: isSelected ? "primary.main" : "divider",
+                        transition:
+                          "border-color 150ms ease, background-color 150ms ease",
+                        "&:hover": {
+                          borderColor: isSelected
+                            ? "primary.main"
+                            : "rgba(255, 255, 255, 0.22)",
+                          bgcolor: isSelected
+                            ? "rgba(59, 130, 246, 0.12)"
+                            : "rgba(255, 255, 255, 0.03)",
+                        },
+                        "&:focus-visible": {
+                          outline: "2px solid #60a5fa",
+                          outlineOffset: "2px",
+                        },
+                      }}
+                    >
+                      <CoreStack
+                        direction="row"
+                        spacing={1}
+                        alignItems="center"
+                        justifyContent="space-between"
+                        sx={{ minWidth: 0 }}
+                      >
+                        <CoreText
+                          variant="body2"
+                          truncate
+                          sx={{ fontWeight: 600, minWidth: 0, flex: 1 }}
+                        >
+                          {pt.topText && pt.topText !== "(no text)"
+                            ? pt.topText
+                            : `<${pt.topTag}>`}
+                        </CoreText>
+                        <CoreText
+                          variant="caption"
+                          tone="accent"
+                          tabular
+                          sx={{ fontWeight: 700, flexShrink: 0 }}
+                        >
+                          {pt.count}×
+                        </CoreText>
+                      </CoreStack>
+
+                      <CoreText
+                        variant="caption"
+                        tone="secondary"
+                        mono
+                        truncate
+                        sx={{
+                          display: "block",
+                          mt: 0.5,
+                          fontSize: "0.6875rem",
+                        }}
+                      >
+                        {pt.topSelector}
+                      </CoreText>
+
+                      <CoreStack
+                        direction="row"
+                        spacing={1}
+                        alignItems="center"
+                        justifyContent="space-between"
+                        sx={{ mt: 1, minWidth: 0 }}
+                      >
+                        <CoreText
+                          variant="caption"
+                          tone="secondary"
+                          truncate
+                          sx={{ minWidth: 0, fontSize: "0.6875rem" }}
+                        >
+                          Pos ({pt.xPct.toFixed(0)}%, {pt.yPct.toFixed(0)}%) •{" "}
+                          {pt.deviceType}
+                        </CoreText>
+                        <CoreStack
+                          direction="row"
+                          spacing={1}
+                          alignItems="center"
+                          sx={{ flexShrink: 0 }}
+                        >
+                          {pt.rageCount > 0 ? (
+                            <CoreText
+                              variant="caption"
+                              tone="error"
+                              sx={{ fontSize: "0.6875rem" }}
+                            >
+                              {pt.rageCount} rage
+                            </CoreText>
+                          ) : null}
+                          {pt.deadCount > 0 ? (
+                            <CoreText
+                              variant="caption"
+                              tone="warning"
+                              sx={{ fontSize: "0.6875rem" }}
+                            >
+                              {pt.deadCount} dead
+                            </CoreText>
+                          ) : null}
+                        </CoreStack>
+                      </CoreStack>
+                    </CorePaper>
+                  </CoreBox>
                 );
               })}
-
-              {/* Hover Readout Card */}
-              {hoveredPoint && (
-                <div className="pointer-events-none absolute right-3 top-3 z-30 max-w-[240px] rounded-xl border border-slate-700/80 bg-[#0b1120]/95 p-3 text-xs shadow-2xl backdrop-blur-md">
-                  <div className="flex items-center justify-between gap-3 font-semibold text-white">
-                    <span>{hoveredPoint.count} clicks</span>
-                    <span className="font-mono text-[10px] text-slate-400">
-                      ({hoveredPoint.xPct.toFixed(0)}%, {hoveredPoint.yPct.toFixed(0)}%)
-                    </span>
-                  </div>
-                  {hoveredPoint.rageCount > 0 && (
-                    <div className="mt-1 text-rose-300">
-                      {hoveredPoint.rageCount} rage clicks
-                    </div>
-                  )}
-                  {hoveredPoint.deadCount > 0 && (
-                    <div className="mt-0.5 text-amber-300">
-                      {hoveredPoint.deadCount} dead clicks
-                    </div>
-                  )}
-                  {hoveredPoint.topText && (
-                    <div className="mt-1 truncate text-slate-300">
-                      &quot;{hoveredPoint.topText}&quot;
-                    </div>
-                  )}
-                  <code className="mt-1 block truncate font-mono text-[10px] text-purple-300">
-                    {hoveredPoint.topSelector}
-                  </code>
-                </div>
-              )}
-
-              {filteredPoints.length === 0 && (
-                <div className="flex h-full items-center justify-center p-6 text-center text-xs text-slate-500">
-                  No click coordinates recorded for {selectedPath || "this page"}
-                  {selectedDevice ? ` on ${selectedDevice}` : ""}.
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
-
-        {/* Top Hotspots Breakdown Sidebar */}
-        <aside className="pulse-card min-w-0 overflow-hidden p-5">
-          <h3 className="text-sm font-semibold text-white">
-            Top Coordinate Clusters
-          </h3>
-          <p className="mt-0.5 truncate text-xs text-slate-400">
-            Highest click density zones on {selectedPath}
-          </p>
-
-          {topHotspots.length === 0 ? (
-            <p className="py-12 text-center text-xs text-slate-500">
-              Select a route with click data to inspect clusters.
-            </p>
-          ) : (
-            <ul className="mt-4 min-w-0 space-y-2.5">
-              {topHotspots.map((pt, idx) => (
-                <li key={`${pt.xPct}-${pt.yPct}-${idx}`} className="min-w-0">
-                  <button
-                    type="button"
-                    onMouseEnter={() => setHoveredPoint(pt)}
-                    onMouseLeave={() => setHoveredPoint(null)}
-                    onFocus={() => setHoveredPoint(pt)}
-                    onBlur={() => setHoveredPoint(null)}
-                    onClick={() => setHoveredPoint(pt)}
-                    className={`block w-full min-w-0 overflow-hidden rounded-xl border p-3 text-left text-xs transition ${
-                      hoveredPoint === pt
-                        ? "border-indigo-400/50 bg-indigo-500/15"
-                        : "border-slate-800/80 bg-slate-900/50 hover:border-slate-700"
-                    }`}
-                  >
-                    <div className="flex min-w-0 items-center justify-between gap-2">
-                      <span className="min-w-0 flex-1 truncate font-medium text-white">
-                        {pt.topText && pt.topText !== "(no text)"
-                          ? pt.topText
-                          : `<${pt.topTag}>`}
-                      </span>
-                      <span className="shrink-0 font-bold tabular-nums text-indigo-300">
-                        {pt.count}×
-                      </span>
-                    </div>
-                    <code className="mt-1 block min-w-0 truncate font-mono text-[10px] text-slate-400">
-                      {pt.topSelector}
-                    </code>
-                    <div className="mt-1.5 flex min-w-0 items-center justify-between gap-2 text-[10px] text-slate-500">
-                      <span className="min-w-0 truncate">
-                        Pos ({pt.xPct.toFixed(0)}%, {pt.yPct.toFixed(0)}%) •{" "}
-                        {pt.deviceType}
-                      </span>
-                      <span className="flex shrink-0 gap-1.5">
-                        {pt.rageCount > 0 && (
-                          <span className="text-rose-400">
-                            {pt.rageCount} rage
-                          </span>
-                        )}
-                        {pt.deadCount > 0 && (
-                          <span className="text-amber-400">
-                            {pt.deadCount} dead
-                          </span>
-                        )}
-                      </span>
-                    </div>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            </CoreStack>
           )}
-        </aside>
-      </div>
-    </div>
+        </CoreSectionCard>
+      </CoreBox>
+    </CoreStack>
   );
 }

@@ -30,6 +30,7 @@ export type TabId =
   | "funnel"
   | "users"
   | "events"
+  | "setup"
   | "settings";
 
 interface Props {

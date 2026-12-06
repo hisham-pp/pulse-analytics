@@ -31,6 +31,7 @@ export interface CoreTextProps extends Omit<TypographyProps, "color"> {
   tabular?: boolean;
   truncate?: boolean;
   component?: ElementType;
+  htmlFor?: string;
 }
 
 export function CoreText({

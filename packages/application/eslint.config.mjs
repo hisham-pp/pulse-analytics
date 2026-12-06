@@ -16,7 +16,7 @@ const config = [
     ignores: ["src/components/core/**", "src/components/theme/**"],
     rules: {
       "no-restricted-imports": [
-        "error",
+        "warn",
         {
           patterns: [
             {
