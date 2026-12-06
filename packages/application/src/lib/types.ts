@@ -49,6 +49,12 @@ export const DEFAULT_FILTERS: AnalyticsFilters = {
   search: "",
 };
 
+export const PROJECT_ROLES = ["owner", "admin", "editor", "viewer"] as const;
+export type ProjectRole = (typeof PROJECT_ROLES)[number];
+
+export const INVITABLE_PROJECT_ROLES = ["admin", "editor", "viewer"] as const;
+export type InvitableProjectRole = (typeof INVITABLE_PROJECT_ROLES)[number];
+
 export interface AnalyticsApp {
   id: string;
   owner_id: string;
@@ -56,6 +62,27 @@ export interface AnalyticsApp {
   slug: string;
   allowed_origins: string[];
   created_at: string;
+  role?: ProjectRole;
+}
+
+export interface ProjectMemberItem {
+  id: string;
+  appId: string;
+  userId: string;
+  email: string;
+  role: ProjectRole;
+  invitedBy: string | null;
+  invitedByEmail: string | null;
+  createdAt: string;
+  updatedAt: string;
+  isOwner: boolean;
+}
+
+export interface ProjectMembersResponse {
+  appId: string;
+  currentUserId: string;
+  currentUserRole: ProjectRole;
+  members: ProjectMemberItem[];
 }
 
 export interface AnalyticsEventRow {

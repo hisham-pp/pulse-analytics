@@ -34,6 +34,7 @@ import {
 } from "@/components/SpecialEventModal";
 import { SpecialEventSnippetModal } from "@/components/SpecialEventSnippetModal";
 import { useDashboardSummary } from "@/hooks/useDashboardContext";
+import { canEditProject } from "@/lib/project-roles";
 import type {
   CustomEventSummaryItem,
   SpecialEventDefinition,
@@ -59,6 +60,7 @@ export default function SpecialEventsPage() {
     () => apps.find((a) => a.id === selectedAppId) ?? null,
     [apps, selectedAppId],
   );
+  const canEdit = canEditProject(currentApp?.role);
 
   const { data: specialEvents = [], isLoading: loadingDefs } =
     useGetSpecialEventsQuery(selectedAppId, { skip: !selectedAppId });
@@ -172,14 +174,20 @@ export default function SpecialEventsPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Configure Special Event
-        </button>
+        {canEdit ? (
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Configure Special Event
+          </button>
+        ) : (
+          <span className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-400">
+            Viewer access (read-only)
+          </span>
+        )}
       </div>
 
       {/* KPI Cards */}
@@ -466,43 +474,47 @@ export default function SpecialEventsPage() {
                           >
                             <Filter className="h-4 w-4" aria-hidden="true" />
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(ev)}
-                            aria-label={`Edit ${ev.name}`}
-                            title="Edit event configuration"
-                            className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-white"
-                          >
-                            <Pencil className="h-4 w-4" aria-hidden="true" />
-                          </button>
-                          {isConfirmingDelete ? (
-                            <div className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-1.5 py-0.5">
+                          {canEdit && (
+                            <>
                               <button
                                 type="button"
-                                disabled={deleting}
-                                onClick={() => void handleConfirmDelete(ev.id)}
-                                className="text-[11px] font-semibold text-rose-300 hover:text-rose-200"
+                                onClick={() => openEditModal(ev)}
+                                aria-label={`Edit ${ev.name}`}
+                                title="Edit event configuration"
+                                className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-white"
                               >
-                                Confirm
+                                <Pencil className="h-4 w-4" aria-hidden="true" />
                               </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteId(null)}
-                                className="text-[11px] text-zinc-400 hover:text-zinc-200"
-                              >
-                                Cancel
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteId(ev.id)}
-                              aria-label={`Delete ${ev.name}`}
-                              title="Delete event configuration"
-                              className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-rose-500/10 hover:text-rose-400"
-                            >
-                              <Trash2 className="h-4 w-4" aria-hidden="true" />
-                            </button>
+                              {isConfirmingDelete ? (
+                                <div className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-1.5 py-0.5">
+                                  <button
+                                    type="button"
+                                    disabled={deleting}
+                                    onClick={() => void handleConfirmDelete(ev.id)}
+                                    className="text-[11px] font-semibold text-rose-300 hover:text-rose-200"
+                                  >
+                                    Confirm
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteId(null)}
+                                    className="text-[11px] text-zinc-400 hover:text-zinc-200"
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteId(ev.id)}
+                                  aria-label={`Delete ${ev.name}`}
+                                  title="Delete event configuration"
+                                  className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-rose-500/10 hover:text-rose-400"
+                                >
+                                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                                </button>
+                              )}
+                            </>
                           )}
                         </div>
                       </td>
@@ -572,14 +584,16 @@ export default function SpecialEventsPage() {
                     </div>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => openPrefillModal(item)}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-indigo-500/40 bg-indigo-500/15 px-3 py-1.5 text-xs font-medium text-indigo-200 transition hover:bg-indigo-500/25"
-                >
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  Configure &amp; Pick Icon
-                </button>
+                {canEdit && (
+                  <button
+                    type="button"
+                    onClick={() => openPrefillModal(item)}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-indigo-500/40 bg-indigo-500/15 px-3 py-1.5 text-xs font-medium text-indigo-200 transition hover:bg-indigo-500/25"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    Configure &amp; Pick Icon
+                  </button>
+                )}
               </div>
             ))}
           </div>

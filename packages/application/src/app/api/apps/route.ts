@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { attachRolesToApps, getUserRoleForApp } from "@/lib/supabase/apps";
+import { canDeleteProject, canEditProject } from "@/lib/project-roles";
+import type { AnalyticsApp } from "@/lib/types";
 
 export async function GET() {
   const supabase = await createClient();
@@ -20,7 +23,13 @@ export async function GET() {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  return NextResponse.json({ apps: data ?? [] });
+  const apps = await attachRolesToApps(
+    supabase,
+    user.id,
+    (data ?? []) as AnalyticsApp[],
+  );
+
+  return NextResponse.json({ apps });
 }
 
 export async function POST(request: NextRequest) {
@@ -69,7 +78,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
-  return NextResponse.json({ app: data }, { status: 201 });
+  return NextResponse.json({ app: { ...data, role: "owner" } }, { status: 201 });
 }
 
 export async function PATCH(request: NextRequest) {
@@ -90,6 +99,17 @@ export async function PATCH(request: NextRequest) {
 
   if (!body.id) {
     return NextResponse.json({ error: "Missing id" }, { status: 400 });
+  }
+
+  const access = await getUserRoleForApp(supabase, user.id, body.id);
+  if (!access.exists) {
+    return NextResponse.json({ error: "Project not found" }, { status: 404 });
+  }
+  if (!canEditProject(access.role)) {
+    return NextResponse.json(
+      { error: "Only owners, admins, and editors can update project settings." },
+      { status: 403 },
+    );
   }
 
   const updates: Record<string, unknown> = {};
@@ -114,13 +134,16 @@ export async function PATCH(request: NextRequest) {
     .update(updates)
     .eq("id", body.id)
     .select()
-    .single();
+    .maybeSingle();
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
+  if (!data) {
+    return NextResponse.json({ error: "Project not found" }, { status: 404 });
+  }
 
-  return NextResponse.json({ app: data });
+  return NextResponse.json({ app: { ...data, role: access.role ?? "owner" } });
 }
 
 export async function DELETE(request: NextRequest) {
@@ -136,6 +159,17 @@ export async function DELETE(request: NextRequest) {
   const id = request.nextUrl.searchParams.get("id");
   if (!id) {
     return NextResponse.json({ error: "Missing id" }, { status: 400 });
+  }
+
+  const access = await getUserRoleForApp(supabase, user.id, id);
+  if (!access.exists) {
+    return NextResponse.json({ error: "Project not found" }, { status: 404 });
+  }
+  if (!canDeleteProject(access.role)) {
+    return NextResponse.json(
+      { error: "Only the project owner can delete this project." },
+      { status: 403 },
+    );
   }
 
   const { error } = await supabase.from("analytics_apps").delete().eq("id", id);

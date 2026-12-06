@@ -35,7 +35,7 @@ import { FrictionTable } from "@/components/FrictionTable";
 import { BehaviorTab } from "@/components/BehaviorTab";
 import { ClickHeatmap } from "@/components/ClickHeatmap";
 import { FunnelBuilder } from "@/components/FunnelBuilder";
-import { DashboardSidebar } from "@/components/DashboardSidebar";
+import { DashboardSidebar, type TabId } from "@/components/DashboardSidebar";
 import { CoreAutocomplete } from "@/components/core/CoreAutocomplete";
 import { BreakdownCard, ReferrersCard } from "@/components/OverviewBreakdowns";
 import {
@@ -60,7 +60,6 @@ interface Props {
   userEmail: string;
 }
 
-type TabId = "overview" | "clicks" | "special-events" | "users" | "events" | "behavior" | "friction" | "heatmap" | "funnel" | "setup";
 type TimeRange = "24h" | "7d" | "30d" | "90d";
 
 function formatDuration(ms: number): string {

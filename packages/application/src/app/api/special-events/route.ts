@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { getUserRoleForApp } from "@/lib/supabase/apps";
+import { canEditProject } from "@/lib/project-roles";
 import {
   DEFAULT_SPECIAL_EVENT_COLOR,
   DEFAULT_SPECIAL_EVENT_ICON,
@@ -80,18 +82,16 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Confirm app exists and belongs to the authenticated user via RLS
-  const { data: appRow, error: appErr } = await supabase
-    .from("analytics_apps")
-    .select("id")
-    .eq("id", appId)
-    .maybeSingle();
-
-  if (appErr) {
-    return NextResponse.json({ error: appErr.message }, { status: 500 });
-  }
-  if (!appRow) {
+  // Confirm app exists and user has edit permission (owner, admin, or editor)
+  const access = await getUserRoleForApp(supabase, user.id, appId);
+  if (!access.exists) {
     return NextResponse.json({ error: "App not found" }, { status: 404 });
+  }
+  if (!canEditProject(access.role)) {
+    return NextResponse.json(
+      { error: "Viewers have read-only access and cannot create special events." },
+      { status: 403 },
+    );
   }
 
   const icon =
@@ -242,6 +242,30 @@ export async function PATCH(request: NextRequest) {
     );
   }
 
+  const { data: existingEvent, error: existingErr } = await supabase
+    .from("analytics_special_events")
+    .select("id, app_id")
+    .eq("id", body.id)
+    .maybeSingle();
+
+  if (existingErr) {
+    return NextResponse.json({ error: existingErr.message }, { status: 500 });
+  }
+  if (!existingEvent) {
+    return NextResponse.json(
+      { error: "Special event not found" },
+      { status: 404 },
+    );
+  }
+
+  const access = await getUserRoleForApp(supabase, user.id, existingEvent.app_id);
+  if (!canEditProject(access.role)) {
+    return NextResponse.json(
+      { error: "Viewers have read-only access and cannot update special events." },
+      { status: 403 },
+    );
+  }
+
   let query = supabase
     .from("analytics_special_events")
     .update(updates)
@@ -286,6 +310,30 @@ export async function DELETE(request: NextRequest) {
   const id = request.nextUrl.searchParams.get("id");
   if (!id) {
     return NextResponse.json({ error: "Missing id" }, { status: 400 });
+  }
+
+  const { data: existingEvent, error: existingErr } = await supabase
+    .from("analytics_special_events")
+    .select("id, app_id")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (existingErr) {
+    return NextResponse.json({ error: existingErr.message }, { status: 500 });
+  }
+  if (!existingEvent) {
+    return NextResponse.json(
+      { error: "Special event not found" },
+      { status: 404 },
+    );
+  }
+
+  const access = await getUserRoleForApp(supabase, user.id, existingEvent.app_id);
+  if (!canEditProject(access.role)) {
+    return NextResponse.json(
+      { error: "Viewers have read-only access and cannot delete special events." },
+      { status: 403 },
+    );
   }
 
   const { error } = await supabase

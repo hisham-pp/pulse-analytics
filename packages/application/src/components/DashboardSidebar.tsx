@@ -11,6 +11,7 @@ import {
   MousePointerClick,
   TrendingUp,
   Users,
+  UserPlus,
   AlertTriangle,
   Menu,
   Sparkles,
@@ -18,7 +19,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 
-type TabId =
+export type TabId =
   | "overview"
   | "behavior"
   | "clicks"
@@ -28,7 +29,8 @@ type TabId =
   | "funnel"
   | "users"
   | "events"
-  | "setup";
+  | "setup"
+  | "team";
 
 interface Props {
   activeTab: TabId;
@@ -59,6 +61,7 @@ const tabs = [
   { id: "users" as const, label: "Users & Visitors", icon: Users, href: "/users" },
   { id: "events" as const, label: "Live Stream", icon: Activity, href: "/events" },
   { id: "setup" as const, label: "Install SDK", icon: Code2, href: "/setup" },
+  { id: "team" as const, label: "Team & Access", icon: UserPlus, href: "/team" },
 ];
 
 export function DashboardSidebar({ activeTab: _activeTab, onTabChange: _onTabChange }: Props) {

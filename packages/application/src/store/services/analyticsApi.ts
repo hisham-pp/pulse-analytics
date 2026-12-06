@@ -4,8 +4,11 @@ import type {
   DashboardSummary,
   FunnelStepConfig,
   FunnelStepResult,
+  InvitableProjectRole,
   JourneyTimelineResponse,
   PaginatedEventsResponse,
+  ProjectMemberItem,
+  ProjectMembersResponse,
   SpecialEventDefinition,
   TimeRange,
 } from "@/lib/types";
@@ -67,6 +70,23 @@ export interface UpdateAppRequest {
   id: string;
   name?: string;
   allowedOrigins?: string[];
+}
+
+export interface InviteProjectMemberRequest {
+  appId: string;
+  email: string;
+  role: InvitableProjectRole;
+}
+
+export interface UpdateProjectMemberRoleRequest {
+  appId: string;
+  memberId: string;
+  role: InvitableProjectRole;
+}
+
+export interface RemoveProjectMemberRequest {
+  appId: string;
+  memberId: string;
 }
 
 export interface RunFunnelRequest {
@@ -195,7 +215,7 @@ export function extractApiErrorMessage(error: unknown, fallback: string): string
 export const analyticsApi = createApi({
   reducerPath: "analyticsApi",
   baseQuery: fetchBaseQuery({ baseUrl: "/api" }),
-  tagTypes: ["Analytics", "Filters", "Journey", "Apps", "SpecialEvents"],
+  tagTypes: ["Analytics", "Filters", "Journey", "Apps", "SpecialEvents", "ProjectMembers"],
   endpoints: (builder) => ({
     getApps: builder.query<AnalyticsApp[], void>({
       query: () => "/apps",
@@ -245,6 +265,78 @@ export const analyticsApi = createApi({
         "Filters",
         "Journey",
         "SpecialEvents",
+        { type: "ProjectMembers", id: `LIST:${id}` },
+      ],
+    }),
+
+    getProjectMembers: builder.query<ProjectMembersResponse, string>({
+      query: (appId) =>
+        `/apps/members?${new URLSearchParams({ appId }).toString()}`,
+      providesTags: (result, _error, appId) =>
+        result
+          ? [
+              ...result.members.map(({ id }) => ({
+                type: "ProjectMembers" as const,
+                id,
+              })),
+              { type: "ProjectMembers" as const, id: `LIST:${appId}` },
+            ]
+          : [{ type: "ProjectMembers" as const, id: `LIST:${appId}` }],
+    }),
+
+    inviteProjectMember: builder.mutation<
+      ProjectMemberItem,
+      InviteProjectMemberRequest
+    >({
+      query: (body) => ({
+        url: "/apps/members",
+        method: "POST",
+        body,
+      }),
+      transformResponse: (response: { member: ProjectMemberItem }) =>
+        response.member,
+      invalidatesTags: (_result, _error, arg) => [
+        { type: "ProjectMembers", id: `LIST:${arg.appId}` },
+      ],
+    }),
+
+    updateProjectMemberRole: builder.mutation<
+      ProjectMemberItem,
+      UpdateProjectMemberRoleRequest
+    >({
+      query: (body) => ({
+        url: "/apps/members",
+        method: "PATCH",
+        body,
+      }),
+      transformResponse: (response: { member: ProjectMemberItem }) =>
+        response.member,
+      invalidatesTags: (_result, _error, arg) => [
+        { type: "ProjectMembers", id: arg.memberId },
+        { type: "ProjectMembers", id: `LIST:${arg.appId}` },
+        { type: "Apps", id: arg.appId },
+        { type: "Apps", id: "LIST" },
+      ],
+    }),
+
+    removeProjectMember: builder.mutation<
+      { ok: boolean; leftProject?: boolean },
+      RemoveProjectMemberRequest
+    >({
+      query: ({ appId, memberId }) => ({
+        url: `/apps/members?${new URLSearchParams({ appId, memberId }).toString()}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: (result, _error, arg) => [
+        { type: "ProjectMembers", id: arg.memberId },
+        { type: "ProjectMembers", id: `LIST:${arg.appId}` },
+        ...(result?.leftProject
+          ? [
+              { type: "Apps" as const, id: arg.appId },
+              { type: "Apps" as const, id: "LIST" },
+              "Analytics" as const,
+            ]
+          : []),
       ],
     }),
 
@@ -454,6 +546,10 @@ export const {
   useCreateAppMutation,
   useUpdateAppMutation,
   useDeleteAppMutation,
+  useGetProjectMembersQuery,
+  useInviteProjectMemberMutation,
+  useUpdateProjectMemberRoleMutation,
+  useRemoveProjectMemberMutation,
   useGetSpecialEventsQuery,
   useCreateSpecialEventMutation,
   useUpdateSpecialEventMutation,

@@ -11,8 +11,9 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { AnalyticsApp, TimeRange } from "@/lib/types";
+import { canDeleteProject } from "@/lib/project-roles";
 import { GlobalFilters, FilterState } from "@/components/GlobalFilters";
-import { DashboardSidebar } from "@/components/DashboardSidebar";
+import { DashboardSidebar, type TabId } from "@/components/DashboardSidebar";
 import { SessionTimelineDrawer } from "@/components/SessionTimelineDrawer";
 import { CoreAutocomplete } from "@/components/core/CoreAutocomplete";
 import { useAppDispatch } from "@/store/hooks";
@@ -183,7 +184,14 @@ export function DashboardLayoutClient({
 
   function handleManualRefresh() {
     dispatch(
-      analyticsApi.util.invalidateTags(["Apps", "Analytics", "Filters", "Journey"]),
+      analyticsApi.util.invalidateTags([
+        "Apps",
+        "Analytics",
+        "Filters",
+        "Journey",
+        "SpecialEvents",
+        "ProjectMembers",
+      ]),
     );
   }
 
@@ -239,19 +247,7 @@ export function DashboardLayoutClient({
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
       {/* Sidebar Navigation */}
       <DashboardSidebar
-        activeTab={
-          (pathname.split("/")[1] as
-            | "overview"
-            | "behavior"
-            | "clicks"
-            | "special-events"
-            | "friction"
-            | "heatmap"
-            | "funnel"
-            | "users"
-            | "events"
-            | "setup") || "overview"
-        }
+        activeTab={(pathname.split("/")[1] as TabId) || "overview"}
         onTabChange={(tab) => router.push(`/${tab}`)}
       />
 
@@ -324,7 +320,7 @@ export function DashboardLayoutClient({
                 <RefreshCw className="h-4 w-4" />
               </button>
 
-              {selectedApp && (
+              {selectedApp && canDeleteProject(selectedApp.role) && (
                 <button
                   type="button"
                   onClick={() => void handleDeleteApp(selectedApp.id)}
@@ -349,7 +345,7 @@ export function DashboardLayoutClient({
 
         <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
           {/* Global Filters */}
-          {apps.length > 0 && selectedApp && (
+          {apps.length > 0 && selectedApp && pathname !== "/team" && (
             <GlobalFilters
               appId={selectedAppId}
               range={range}
