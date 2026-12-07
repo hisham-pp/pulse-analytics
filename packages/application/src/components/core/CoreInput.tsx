@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import FormControl from "@mui/material/FormControl";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import InputAdornment from "@mui/material/InputAdornment";
@@ -89,12 +89,14 @@ export function CoreSelect({
   ariaLabel?: string;
 }) {
   const labelId = useId();
+  const controlRef = useRef<HTMLDivElement>(null);
   const handleChange = (e: SelectChangeEvent<string>) => {
     onChange(e.target.value);
   };
 
   return (
     <FormControl
+      ref={controlRef}
       size={size}
       fullWidth={fullWidth}
       disabled={disabled}
@@ -107,6 +109,12 @@ export function CoreSelect({
         value={value}
         displayEmpty={Boolean(placeholder)}
         onChange={handleChange}
+        MenuProps={{
+          // Portal inside the nearest native <dialog> when present so top-layer modals do not make the menu inert or obscured
+          container: () =>
+            controlRef.current?.closest("dialog") ??
+            (typeof document !== "undefined" ? document.body : null),
+        }}
         inputProps={{ "aria-label": ariaLabel ?? label ?? placeholder }}
       >
         {placeholder ? (

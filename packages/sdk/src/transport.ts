@@ -145,6 +145,7 @@ export function buildEventRecord(
     : undefined;
 
   return {
+    ...payload,
     appId: config.appId,
     visitorId: getVisitorId(),
     sessionId: getSessionId(),
@@ -166,7 +167,6 @@ export function buildEventRecord(
     utmSource: url.searchParams.get("utm_source") ?? undefined,
     utmMedium: url.searchParams.get("utm_medium") ?? undefined,
     utmCampaign: url.searchParams.get("utm_campaign") ?? undefined,
-    ...payload,
   };
 }
 
