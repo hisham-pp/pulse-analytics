@@ -315,7 +315,7 @@ export function FunnelBuilder({
                             variant="outlined"
                             clickable
                             color={step.value === ev.event_key ? "primary" : "default"}
-                            icon={<CoreIconify icon={ev.icon} color={ev.color} size={13} />}
+                            icon={<CoreIconify icon={ev.icon} color={ev.color} size={12} />}
                             label={ev.name}
                             onClick={() =>
                               updateStep(step.id, {
@@ -435,7 +435,7 @@ export function FunnelBuilder({
                             size="small"
                             variant="outlined"
                             color="error"
-                            icon={<CoreIcon name="trendingDown" size={13} />}
+                            icon={<CoreIcon name="trendingDown" size="inherit" />}
                             label={`-${result.dropOffPct}% drop-off`}
                           />
                         )}

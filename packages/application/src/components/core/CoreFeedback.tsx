@@ -97,7 +97,7 @@ export function CoreLiveIndicator({
       size="small"
       variant="outlined"
       color={active ? "success" : "default"}
-      icon={<CoreIcon name={active ? "checkCircle" : "sync"} size={14} />}
+      icon={<CoreIcon name={active ? "checkCircle" : "sync"} size="inherit" />}
       label={label ?? (active ? "Active" : "Idle")}
     />
   );

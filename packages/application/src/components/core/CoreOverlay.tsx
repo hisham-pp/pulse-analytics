@@ -4,7 +4,9 @@ import { useId, type ReactNode } from "react";
 import Box from "@mui/material/Box";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
+import DialogContent, {
+  type DialogContentProps,
+} from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import Drawer from "@mui/material/Drawer";
 import Stack from "@mui/material/Stack";
@@ -19,6 +21,7 @@ export function CoreDialog({
   children,
   actions,
   maxWidth = "sm",
+  contentSx,
 }: {
   open: boolean;
   onClose: () => void;
@@ -27,6 +30,7 @@ export function CoreDialog({
   children: ReactNode;
   actions?: ReactNode;
   maxWidth?: "xs" | "sm" | "md" | "lg";
+  contentSx?: DialogContentProps["sx"];
 }) {
   return (
     <Dialog
@@ -67,7 +71,9 @@ export function CoreDialog({
           onClick={onClose}
         />
       </DialogTitle>
-      <DialogContent dividers>{children}</DialogContent>
+      <DialogContent dividers sx={contentSx}>
+        {children}
+      </DialogContent>
       {actions ? (
         <DialogActions sx={{ px: 3, py: 2 }}>{actions}</DialogActions>
       ) : null}

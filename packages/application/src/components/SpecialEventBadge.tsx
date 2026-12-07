@@ -130,7 +130,7 @@ export function SpecialEventBadge({
               size="small"
               color="success"
               variant="outlined"
-              icon={<CoreIcon name="target" size={12} />}
+              icon={<CoreIcon name="target" size="inherit" />}
               label="Goal"
               title="Conversion Goal"
               sx={{ height: 22, fontSize: "0.6875rem" }}

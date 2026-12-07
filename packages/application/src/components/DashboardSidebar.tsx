@@ -273,7 +273,7 @@ export function DashboardSidebar({
           size="small"
           variant="outlined"
           color="success"
-          icon={<CoreIcon name="checkCircle" size={14} />}
+          icon={<CoreIcon name="checkCircle" size="inherit" />}
           label="Ingestion active"
         />
       </Box>

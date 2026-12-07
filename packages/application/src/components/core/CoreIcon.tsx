@@ -170,7 +170,7 @@ export type CoreIconName = keyof typeof ICON_MAP;
 
 export interface CoreIconProps extends Omit<SvgIconProps, "fontSize"> {
   name: CoreIconName;
-  size?: "small" | "medium" | "large" | number;
+  size?: "inherit" | "small" | "medium" | "large" | number;
   spin?: boolean;
 }
 

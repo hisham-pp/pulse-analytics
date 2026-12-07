@@ -82,35 +82,38 @@ export default function EventsPage() {
   return (
     <section className="pulse-card p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-sm font-semibold text-white">Recent Events</h2>
-          {total > 0 && (
+          {total > 0 ? (
             <span className="rounded-full border border-slate-700 bg-slate-800/80 px-2 py-0.5 text-[11px] font-medium tabular-nums text-slate-200">
               {total.toLocaleString()}
             </span>
-          )}
-        </div>
-        <div className="flex items-center gap-3">
-          <CoreTabs
-            variant="pill"
-            value={onlyCustom ? "custom" : "all"}
-            onChange={(next) => setOnlyCustom(next === "custom")}
-            ariaLabel="Event filter"
-            options={[
-              { value: "all", label: "All Events" },
-              { value: "custom", label: "Special Events Only" },
-            ]}
+          ) : null}
+          <CoreChip
+            size="small"
+            variant="outlined"
+            color="success"
+            icon={<CoreIcon name="sync" size="inherit" spin={isFetching} />}
+            label="Live"
+            sx={{
+              opacity: isFetching ? 1 : 0.72,
+              transition: "opacity 150ms ease",
+              "@media (prefers-reduced-motion: reduce)": {
+                transition: "none",
+              },
+            }}
           />
-          {isFetching && (
-            <CoreChip
-              size="small"
-              variant="outlined"
-              color="success"
-              icon={<CoreIcon name="sync" size={14} spin />}
-              label="Live"
-            />
-          )}
         </div>
+        <CoreTabs
+          variant="pill"
+          value={onlyCustom ? "custom" : "all"}
+          onChange={(next) => setOnlyCustom(next === "custom")}
+          ariaLabel="Event filter"
+          options={[
+            { value: "all", label: "All Events" },
+            { value: "custom", label: "Special Events Only" },
+          ]}
+        />
       </div>
       <div
         tabIndex={0}

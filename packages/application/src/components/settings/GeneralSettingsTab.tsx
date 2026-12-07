@@ -13,6 +13,7 @@ import {
   CoreDialog,
   CoreEmptyState,
   CoreIcon,
+  CorePaper,
   CoreSectionCard,
   CoreStack,
   CoreText,
@@ -156,42 +157,72 @@ export function GeneralSettingsTab({
           method="POST"
           onSubmit={handleSave}
           aria-labelledby={headingId}
-          sx={{ display: "flex", flexDirection: "column", gap: 2.5, maxWidth: 600 }}
+          sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}
         >
           <span id={headingId} className="visually-hidden">
             Project configuration
           </span>
 
-          <CoreTextField
-            id={appNameId}
-            name="projectName"
-            label="Project Name"
-            required
-            fullWidth
-            size="medium"
-            disabled={!canEdit}
-            value={projectName}
-            onChange={(e) => {
-              setProjectName(e.target.value);
-              setFeedback(null);
+          <CoreBox
+            sx={{
+              display: "grid",
+              gap: 2,
+              gridTemplateColumns: {
+                xs: "1fr",
+                md: "minmax(220px, 0.85fr) minmax(0, 1.35fr)",
+              },
+              alignItems: "center",
             }}
-          />
+          >
+            <CoreTextField
+              id={appNameId}
+              name="projectName"
+              label="Project Name"
+              required
+              fullWidth
+              size="small"
+              disabled={!canEdit}
+              value={projectName}
+              onChange={(e) => {
+                setProjectName(e.target.value);
+                setFeedback(null);
+              }}
+            />
 
-          <CoreBox>
-            <CoreText variant="caption" tone="secondary" sx={{ display: "block", mb: 0.75 }}>
-              Project Slug / App Key
-            </CoreText>
-            <CoreStack
-              direction="row"
-              spacing={1.5}
-              alignItems="center"
-              sx={{ flexWrap: "wrap" }}
+            <CorePaper
+              variant="outlined"
+              sx={{
+                minHeight: 40,
+                px: 1.5,
+                py: 0.75,
+                borderRadius: "6px",
+                bgcolor: "background.default",
+                display: "flex",
+                alignItems: "center",
+                gap: 1.25,
+                minWidth: 0,
+              }}
             >
-              <CoreCode tone="accent">{currentApp.slug}</CoreCode>
-              <CoreText variant="caption" tone="secondary" mono>
+              <CoreText
+                variant="caption"
+                tone="secondary"
+                sx={{ flexShrink: 0, fontWeight: 500 }}
+              >
+                Project Slug / App Key
+              </CoreText>
+              <CoreBox sx={{ flexShrink: 0 }}>
+                <CoreCode tone="accent">{currentApp.slug}</CoreCode>
+              </CoreBox>
+              <CoreText
+                variant="caption"
+                tone="secondary"
+                mono
+                truncate
+                sx={{ ml: "auto", minWidth: 0 }}
+              >
                 ID: {currentApp.id}
               </CoreText>
-            </CoreStack>
+            </CorePaper>
           </CoreBox>
 
           <CoreBox>
@@ -200,9 +231,9 @@ export function GeneralSettingsTab({
               name="allowedOrigins"
               label="Allowed Origins (optional)"
               multiline
-              minRows={3}
+              minRows={2}
               fullWidth
-              size="medium"
+              size="small"
               disabled={!canEdit}
               value={allowedOriginsRaw}
               onChange={(e) => {
@@ -233,7 +264,7 @@ export function GeneralSettingsTab({
           ) : null}
 
           {canEdit ? (
-            <CoreBox>
+            <CoreBox sx={{ display: "flex", justifyContent: "flex-end" }}>
               <CoreButton
                 type="submit"
                 variant="contained"

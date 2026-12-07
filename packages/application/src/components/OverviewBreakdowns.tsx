@@ -320,6 +320,12 @@ function BreakdownExpandedDialog({
       title={title}
       subtitle={`${rows.length} entries · Visitors & ${secondaryMetricLabel}`}
       maxWidth="sm"
+      contentSx={{
+        display: "flex",
+        flexDirection: "column",
+        overflow: "hidden",
+        minHeight: 0,
+      }}
       actions={
         <CoreButton
           variant="outlined"
@@ -332,7 +338,7 @@ function BreakdownExpandedDialog({
         </CoreButton>
       }
     >
-      <Stack spacing={2}>
+      <Stack spacing={2} sx={{ flex: "1 1 auto", minHeight: 0 }}>
         {showSearch && (
           <CoreTextField
             type="search"
@@ -341,6 +347,7 @@ function BreakdownExpandedDialog({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={`Search ${title.toLowerCase()}...`}
+            sx={{ flexShrink: 0 }}
             slotProps={{
               htmlInput: {
                 "aria-label": `Search ${title}`,
@@ -355,6 +362,7 @@ function BreakdownExpandedDialog({
             justifyContent: "space-between",
             px: 1,
             color: "text.secondary",
+            flexShrink: 0,
           }}
         >
           <Typography variant="caption" sx={{ fontWeight: 600, textTransform: "uppercase" }}>
@@ -376,7 +384,7 @@ function BreakdownExpandedDialog({
           </Stack>
         </Stack>
 
-        <Divider />
+        <Divider sx={{ flexShrink: 0 }} />
 
         {filteredRows.length === 0 ? (
           <CoreEmptyState title={`No matching ${title.toLowerCase()} found`} />
@@ -384,7 +392,16 @@ function BreakdownExpandedDialog({
           <Stack
             component="ul"
             spacing={1}
-            sx={{ m: 0, p: 0, listStyle: "none", maxHeight: 420, overflowY: "auto" }}
+            sx={{
+              m: 0,
+              p: 0,
+              pr: 0.5,
+              listStyle: "none",
+              flex: "1 1 auto",
+              minHeight: 0,
+              maxHeight: 420,
+              overflowY: "auto",
+            }}
           >
             {filteredRows.map((row) => {
               const barPct = Math.max(4, Math.round((row.visitors / maxVisitors) * 100));

@@ -86,7 +86,7 @@ function RatingPill({ rating }: { rating: WebVitalSummaryItem["rating"] }) {
         size="small"
         color="success"
         variant="outlined"
-        icon={<CoreIcon name="checkCircle" size={14} />}
+        icon={<CoreIcon name="checkCircle" size="inherit" />}
         label="Good"
       />
     );
@@ -97,7 +97,7 @@ function RatingPill({ rating }: { rating: WebVitalSummaryItem["rating"] }) {
         size="small"
         color="warning"
         variant="outlined"
-        icon={<CoreIcon name="warning" size={14} />}
+        icon={<CoreIcon name="warning" size="inherit" />}
         label="Needs Work"
       />
     );
@@ -107,7 +107,7 @@ function RatingPill({ rating }: { rating: WebVitalSummaryItem["rating"] }) {
       size="small"
       color="error"
       variant="outlined"
-      icon={<CoreIcon name="error" size={14} />}
+      icon={<CoreIcon name="error" size="inherit" />}
       label="Poor"
     />
   );

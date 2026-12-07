@@ -210,7 +210,7 @@ export function SessionTimelineDrawer({
             size="small"
             variant="outlined"
             color="info"
-            icon={<CoreIcon name="sync" size={14} />}
+            icon={<CoreIcon name="sync" size="inherit" />}
             label="Syncing"
           />
         ) : undefined

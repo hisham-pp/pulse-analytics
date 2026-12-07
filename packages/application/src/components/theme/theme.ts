@@ -309,22 +309,22 @@ export const pulseTheme = createTheme({
           fontWeight: 500,
           fontSize: "0.75rem",
           "&.MuiChip-sizeSmall .MuiChip-icon": {
-            fontSize: 14,
+            fontSize: "1em",
             marginLeft: 8,
             marginRight: -3,
           },
           "&.MuiChip-sizeMedium .MuiChip-icon": {
-            fontSize: 16,
+            fontSize: "1em",
             marginLeft: 10,
             marginRight: -4,
           },
           "&.MuiChip-outlined.MuiChip-sizeSmall .MuiChip-icon": {
-            fontSize: 14,
+            fontSize: "1em",
             marginLeft: 8,
             marginRight: -3,
           },
           "&.MuiChip-outlined.MuiChip-sizeMedium .MuiChip-icon": {
-            fontSize: 16,
+            fontSize: "1em",
             marginLeft: 10,
             marginRight: -4,
           },

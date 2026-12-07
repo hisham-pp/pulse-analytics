@@ -20,7 +20,7 @@ export function RoleBadge({ role }: { role: ProjectRole }) {
     <CoreChip
       variant="outlined"
       color={meta.chipColor}
-      icon={iconName ? <CoreIcon name={iconName} size={13} /> : undefined}
+      icon={iconName ? <CoreIcon name={iconName} size="inherit" /> : undefined}
       label={meta.label}
     />
   );

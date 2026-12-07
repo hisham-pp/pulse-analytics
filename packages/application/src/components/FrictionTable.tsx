@@ -9,10 +9,20 @@ import type { FrictionItem } from "@/lib/types";
 
 interface Props {
   items: FrictionItem[];
+  selectedItem?: FrictionItem | null;
   onViewDetails?: (item: FrictionItem) => void;
 }
 
-export function FrictionTable({ items, onViewDetails }: Props) {
+export function isSameFrictionItem(
+  a: FrictionItem | null | undefined,
+  b: FrictionItem | null | undefined,
+): boolean {
+  return Boolean(
+    a && b && a.signal === b.signal && a.path === b.path && a.selector === b.selector,
+  );
+}
+
+export function FrictionTable({ items, selectedItem, onViewDetails }: Props) {
   const {
     page,
     pageSize,
@@ -48,7 +58,7 @@ export function FrictionTable({ items, onViewDetails }: Props) {
           </span>
         </div>
         <span className="text-[11px] text-slate-400">
-          Click a row to inspect details
+          Click a selector or row to inspect details
         </span>
       </div>
 
@@ -58,102 +68,124 @@ export function FrictionTable({ items, onViewDetails }: Props) {
         aria-label="Friction signals table"
         className="responsive-table-wrapper overflow-x-auto"
       >
-        <table className="responsive-table w-full text-xs">
+        <table className="responsive-table w-full min-w-[940px] table-fixed text-xs">
           <thead className="border-b border-slate-800 text-slate-400">
             <tr>
-              <th scope="col" className="px-3 py-3 text-left font-medium">
+              <th scope="col" className="w-[132px] px-3 py-3 text-left font-medium">
                 Signal
               </th>
-              <th scope="col" className="px-3 py-3 text-left font-medium">
+              <th scope="col" className="w-[190px] px-3 py-3 text-left font-medium">
                 Element
               </th>
               <th scope="col" className="px-3 py-3 text-left font-medium">
                 Selector
               </th>
-              <th scope="col" className="px-3 py-3 text-left font-medium">
+              <th scope="col" className="w-[170px] px-3 py-3 text-left font-medium">
                 Page
               </th>
-              <th scope="col" className="px-3 py-3 text-right font-medium">
+              <th scope="col" className="w-[80px] px-3 py-3 text-right font-medium">
                 Count
               </th>
-              <th scope="col" className="px-3 py-3 text-right font-medium">
+              <th scope="col" className="w-[85px] px-3 py-3 text-right font-medium">
                 Visitors
               </th>
-              <th scope="col" className="px-3 py-3 text-right font-medium">
+              <th scope="col" className="w-[105px] px-3 py-3 text-right font-medium">
                 Last Seen
               </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/70">
-            {paginatedItems.map((item, idx) => (
-              <tr
-                key={`${item.signal}-${item.path}-${item.selector}-${idx}`}
-                className="cursor-pointer transition hover:bg-slate-800/40"
-                onClick={() => onViewDetails?.(item)}
-              >
-                <th scope="row" className="px-3 py-3 text-left font-normal">
-                  <div className="flex items-center gap-2">
-                    {item.signal === "rage_click" ? (
-                      <>
-                        <MousePointer2
-                          className="h-4 w-4 shrink-0 text-rose-400"
-                          aria-hidden="true"
-                        />
-                        <span className="whitespace-nowrap rounded-full border border-rose-500/30 bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-medium text-rose-300">
-                          Rage Click
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <MousePointer2
-                          className="h-4 w-4 shrink-0 text-amber-400"
-                          aria-hidden="true"
-                        />
-                        <span className="whitespace-nowrap rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-medium text-amber-300">
-                          Dead Click
-                        </span>
-                      </>
-                    )}
-                  </div>
-                </th>
-                <td data-label="Element" className="px-3 py-3">
-                  <div className="font-medium text-slate-200">&lt;{item.tag}&gt;</div>
-                  {item.text && (
-                    <div className="mt-0.5 max-w-xs truncate text-[11px] text-slate-500">
-                      &quot;{item.text}&quot;
+            {paginatedItems.map((item, idx) => {
+              const isSelected = isSameFrictionItem(selectedItem, item);
+              return (
+                <tr
+                  key={`${item.signal}-${item.path}-${item.selector}-${idx}`}
+                  className={`transition ${
+                    onViewDetails ? "cursor-pointer hover:bg-slate-800/40" : ""
+                  } ${isSelected ? "bg-indigo-500/10" : ""}`}
+                  onClick={() => onViewDetails?.(item)}
+                >
+                  <th scope="row" className="px-3 py-3 text-left font-normal">
+                    <div className="flex items-center gap-2">
+                      {item.signal === "rage_click" ? (
+                        <>
+                          <MousePointer2
+                            className="h-4 w-4 shrink-0 text-rose-400"
+                            aria-hidden="true"
+                          />
+                          <span className="whitespace-nowrap rounded-full border border-rose-500/30 bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-medium text-rose-300">
+                            Rage Click
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <MousePointer2
+                            className="h-4 w-4 shrink-0 text-amber-400"
+                            aria-hidden="true"
+                          />
+                          <span className="whitespace-nowrap rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-medium text-amber-300">
+                            Dead Click
+                          </span>
+                        </>
+                      )}
                     </div>
-                  )}
-                </td>
-                <td data-label="Selector" className="px-3 py-3">
-                  <code className="max-w-xs truncate font-mono text-[11px] text-purple-300">
-                    {item.selector}
-                  </code>
-                </td>
-                <td data-label="Page" className="px-3 py-3">
-                  <code className="font-mono text-[11px] text-indigo-300">
-                    {item.path}
-                  </code>
-                </td>
-                <td
-                  data-label="Count"
-                  className="px-3 py-3 text-right font-semibold tabular-nums text-white"
-                >
-                  {item.count.toLocaleString()}
-                </td>
-                <td
-                  data-label="Visitors"
-                  className="px-3 py-3 text-right tabular-nums text-slate-300"
-                >
-                  {item.uniqueVisitors.toLocaleString()}
-                </td>
-                <td
-                  data-label="Last Seen"
-                  className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-slate-400"
-                >
-                  {new Date(item.lastSeen).toLocaleDateString()}
-                </td>
-              </tr>
-            ))}
+                  </th>
+                  <td data-label="Element" className="px-3 py-3">
+                    <div className="truncate font-medium text-slate-200">
+                      &lt;{item.tag}&gt;
+                    </div>
+                    {item.text ? (
+                      <div className="mt-0.5 truncate text-[11px] text-slate-500">
+                        &quot;{item.text}&quot;
+                      </div>
+                    ) : null}
+                  </td>
+                  <td data-label="Selector" className="px-3 py-3">
+                    {onViewDetails ? (
+                      <button
+                        type="button"
+                        aria-expanded={isSelected}
+                        aria-label={`Inspect ${item.selector}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onViewDetails(item);
+                        }}
+                        className="block w-full min-w-0 min-h-6 cursor-pointer truncate rounded px-1 py-0.5 text-left font-mono text-[11px] text-purple-300 transition hover:bg-purple-500/10 hover:text-purple-200 hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-400"
+                      >
+                        <code className="font-mono">{item.selector}</code>
+                      </button>
+                    ) : (
+                      <code className="block w-full min-w-0 truncate font-mono text-[11px] text-purple-300">
+                        {item.selector}
+                      </code>
+                    )}
+                  </td>
+                  <td data-label="Page" className="px-3 py-3">
+                    <code className="block w-full min-w-0 truncate font-mono text-[11px] text-indigo-300">
+                      {item.path}
+                    </code>
+                  </td>
+                  <td
+                    data-label="Count"
+                    className="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums text-white"
+                  >
+                    {item.count.toLocaleString()}
+                  </td>
+                  <td
+                    data-label="Visitors"
+                    className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-slate-300"
+                  >
+                    {item.uniqueVisitors.toLocaleString()}
+                  </td>
+                  <td
+                    data-label="Last Seen"
+                    className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-slate-400"
+                  >
+                    {new Date(item.lastSeen).toLocaleDateString()}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
