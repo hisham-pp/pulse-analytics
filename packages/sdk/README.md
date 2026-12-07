@@ -2,12 +2,14 @@
 
 Lightweight React & Next.js behavioral telemetry component for **Pulse Analytics** — drop-in `<Analytics />` component similar to `@vercel/analytics`.
 
-## Installation via GitHub
+## Installation
 
 ```bash
-pnpm add github:hisham-pp/pulse-analytics-sdk
+npm install pulse-analytics-sdk
 # or
-npm install github:hisham-pp/pulse-analytics-sdk
+pnpm add pulse-analytics-sdk
+# or
+yarn add pulse-analytics-sdk
 ```
 
 ## Usage (Next.js App Router)
@@ -30,9 +32,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 }
 ```
 
-## Automatic Behavioral Telemetry (v0.2.0)
+## Automatic Behavioral Telemetry
 
-Enabled by default and configurable via boolean props (`trackPageviews`, `trackClicks`, `trackScrollDepth`, `trackEngagement`, `trackFriction`, `trackOutbound`, `trackForms`, `trackErrors`, `trackWebVitals`):
+Enabled by default and configurable via boolean props (`trackPageviews`, `trackClicks`, `trackScrollDepth`, `trackEngagement`, `trackFriction`, `trackOutbound`, `trackForms`, `trackErrors`, `trackWebVitals`, `trackSpecialAttributes`) plus `batchWindowMs` and `disabled`:
 
 - **SPA Route & Query Accuracy**: Defers `document.title` capture across `history.pushState` / `replaceState` / `popstate` and stores `query` + parsed `queryParams` separately from `path`.
 - **Active Engagement & Scroll Depth**: Tracks 25% / 50% / 75% / 100% scroll milestones and distinguishes active engaged time (visible tab + recent interaction) from idle time.
@@ -56,7 +58,7 @@ import {
 
 identifyUser("user_123", { email: "user@example.com", plan: "pro" });
 
-// Option 1: Direct call with optional immediate/oncePerSession options
+// Option 1: Direct call with optional immediate/oncePerSession/flush options
 trackSpecialEvent("image_scanning", { mode: "camera", durationMs: 420 }, { immediate: true });
 trackEvent("action_completed", { count: 42 });
 
@@ -79,7 +81,9 @@ Clicks and form submissions with `data-pulse-event` are tracked automatically (`
 <button
   data-pulse-event="image_scanning"
   data-pulse-prop-mode="camera"
+  data-pulse-props='{"source":"toolbar"}'
   data-pulse-immediate
+  data-pulse-once
 >
   Scan Image
 </button>

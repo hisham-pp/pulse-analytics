@@ -20,7 +20,7 @@ Full self-hosted telemetry ownership on your own Supabase and Vercel infrastruct
 
 ## Operating Context
 
-- Dashboard application (`packages/application`) in the `pulse-analytics` monorepo alongside the React/Next.js tracking SDK (`packages/sdk`, `@hisham-pp/pulse-analytics-sdk`), built for standalone Vercel deployment backed by Supabase Postgres (with 90-day `pg_cron` retention) and Vercel edge geo headers.
+- Dashboard application (`packages/application`) in the `pulse-analytics` monorepo alongside the React/Next.js tracking SDK (`packages/sdk`, `pulse-analytics-sdk`), built for standalone Vercel deployment backed by Supabase Postgres (with 90-day `pg_cron` retention) and Vercel edge geo headers.
 - Authenticated routes cover `/overview`, `/behavior`, `/performance`, `/special-events`, `/clicks`, `/friction`, `/heatmap`, `/funnel`, `/users`, `/events`, `/setup`, and `/team`, alongside `/login` authentication and the public `/api/collect` ingestion endpoint.
 - Persistent URL query filters (`appId`, `range`, `country`, `browser`, `os`, `device`, `utmSource`, `path`, `referrer`, `eventName`) carry context across dashboard views.
 - Role capabilities separate `viewer` (view and export analytics), `editor` (+ configure special events and project settings), `admin` (+ manage team members), and `owner` (+ delete project).

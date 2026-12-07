@@ -62,12 +62,12 @@ export function SdkInstallationTab({ currentApp }: SdkInstallationTabProps) {
 
   const sdkSnippet = [
     "// 1. Install from npm:",
-    "// npm install @hisham-pp/pulse-analytics-sdk",
-    "// or: pnpm add @hisham-pp/pulse-analytics-sdk",
-    "// or: yarn add @hisham-pp/pulse-analytics-sdk",
+    "// npm install pulse-analytics-sdk",
+    "// or: pnpm add pulse-analytics-sdk",
+    "// or: yarn add pulse-analytics-sdk",
     "",
     "// 2. Add to your root layout.tsx (just like @vercel/analytics):",
-    'import { Analytics } from "@hisham-pp/pulse-analytics-sdk";',
+    'import { Analytics } from "pulse-analytics-sdk";',
     "",
     "export default function RootLayout({ children }: { children: React.ReactNode }) {",
     "  return (",
@@ -85,7 +85,7 @@ export function SdkInstallationTab({ currentApp }: SdkInstallationTabProps) {
   ].join("\n");
 
   const specialEventSnippet = [
-    'import { createEventTracker, trackSpecialEvent } from "@hisham-pp/pulse-analytics-sdk";',
+    'import { createEventTracker, trackSpecialEvent } from "pulse-analytics-sdk";',
     "",
     "// Track your configured special event by its Event ID:",
     `trackSpecialEvent("${sampleKey}", ${samplePropsJson}, { immediate: true });`,
