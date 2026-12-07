@@ -1,6 +1,6 @@
 {
   "name": "pulse-analytics-sdk",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Lightweight React & Next.js behavioral telemetry component for Pulse Analytics",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
