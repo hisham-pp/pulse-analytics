@@ -176,6 +176,7 @@ export function PathFlowDiagram({
       title="User Navigation Flow"
       subtitle="Proportional page-to-page journeys and exit paths across sessions"
       icon={<CoreIcon name="accountTree" size="small" />}
+      iconColor={theme.palette.primary.light}
       action={
         <CoreToggleGroup
           value={viewMode}
@@ -578,6 +579,7 @@ export function EntryExitComparisonChart({
           : "Sessions and bounce rates across UTM and direct sources"
       }
       icon={<CoreIcon name="route" size="small" />}
+      iconColor={theme.palette.secondary.main}
       action={
         <CoreToggleGroup
           value={mode}

@@ -13,6 +13,7 @@ import {
 } from "@/components/SpecialEventBadge";
 import { TablePagination } from "@/components/TablePagination";
 import { CoreChip, CoreIcon, CoreTabs } from "@/components/core";
+import { MUTED_BADGE_STYLES } from "@/components/theme/mutedColors";
 import {
   useGetAnalyticsEventsQuery,
   useGetSpecialEventsQuery,
@@ -88,7 +89,7 @@ export default function EventsPage() {
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-sm font-semibold text-white">Recent Events</h2>
           {total > 0 ? (
-            <span className="rounded-full border border-slate-700 bg-slate-800/80 px-2 py-0.5 text-[11px] font-medium tabular-nums text-slate-200">
+            <span className="rounded-full border border-zinc-800 bg-zinc-900/90 px-2 py-0.5 text-[11px] font-medium tabular-nums text-zinc-300">
               {total.toLocaleString()}
             </span>
           ) : null}
@@ -191,17 +192,26 @@ export default function EventsPage() {
                           showKey={false}
                         />
                       ) : (
-                        <span
-                          className={`whitespace-nowrap rounded-md px-1.5 py-0.5 font-medium ${
+                        (() => {
+                          const badgeStyle =
                             ev.event_type === "click"
-                              ? "bg-emerald-500/15 text-emerald-300"
+                              ? MUTED_BADGE_STYLES.success
                               : ev.event_type === "pageview"
-                                ? "bg-indigo-500/15 text-indigo-300"
-                                : "bg-amber-500/15 text-amber-300"
-                          }`}
-                        >
-                          {ev.event_type}
-                        </span>
+                                ? MUTED_BADGE_STYLES.indigo
+                                : MUTED_BADGE_STYLES.warning;
+                          return (
+                            <span
+                              className="whitespace-nowrap rounded-md border px-1.5 py-0.5 font-medium"
+                              style={{
+                                backgroundColor: badgeStyle.bgcolor,
+                                borderColor: badgeStyle.borderColor,
+                                color: badgeStyle.color,
+                              }}
+                            >
+                              {ev.event_type}
+                            </span>
+                          );
+                        })()
                       )}
                     </td>
                     <td

@@ -26,6 +26,7 @@ import {
   YAxis,
 } from "recharts";
 import { ChartCard, ChartTooltipContent } from "@/components/charts/ChartCard";
+import { MUTED_ICON_COLORS } from "@/components/theme/mutedColors";
 import { SPECIAL_EVENT_CATEGORIES } from "@/lib/special-events";
 import { SpecialEventBadge } from "@/components/SpecialEventBadge";
 import {
@@ -137,7 +138,11 @@ export default function SpecialEventsPage() {
   if (!selectedAppId) {
     return (
       <div className="mx-auto mt-12 max-w-lg rounded-2xl border border-zinc-800 bg-zinc-900/60 p-8 text-center">
-        <Sparkles className="mx-auto mb-3 h-10 w-10 text-indigo-400" aria-hidden="true" />
+        <Sparkles
+          className="mx-auto mb-3 h-10 w-10"
+          style={{ color: MUTED_ICON_COLORS.indigo }}
+          aria-hidden="true"
+        />
         <h1 className="text-lg font-semibold text-white">
           No application selected
         </h1>
@@ -224,7 +229,11 @@ export default function SpecialEventsPage() {
         <div className="pulse-card pulse-card-interactive p-4">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Configured Events</span>
-            <Sparkles className="h-3.5 w-3.5 text-indigo-400" aria-hidden="true" />
+            <Sparkles
+              className="h-3.5 w-3.5"
+              style={{ color: MUTED_ICON_COLORS.indigo }}
+              aria-hidden="true"
+            />
           </div>
           <p className="mt-2 text-2xl font-bold tabular-nums text-white">
             {specialEvents.length}
@@ -237,7 +246,11 @@ export default function SpecialEventsPage() {
         <div className="pulse-card pulse-card-interactive p-4">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Special Triggers ({range})</span>
-            <Zap className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+            <Zap
+              className="h-3.5 w-3.5"
+              style={{ color: MUTED_ICON_COLORS.warning }}
+              aria-hidden="true"
+            />
           </div>
           <p className="mt-2 text-2xl font-bold tabular-nums text-white">
             {(summary?.totalCustomEvents ?? 0).toLocaleString()}
@@ -250,7 +263,11 @@ export default function SpecialEventsPage() {
         <div className="pulse-card pulse-card-interactive p-4">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Unique Visitors</span>
-            <Users className="h-3.5 w-3.5 text-cyan-400" aria-hidden="true" />
+            <Users
+              className="h-3.5 w-3.5"
+              style={{ color: MUTED_ICON_COLORS.secondary }}
+              aria-hidden="true"
+            />
           </div>
           <p className="mt-2 text-2xl font-bold tabular-nums text-white">
             {(summary?.uniqueCustomVisitors ?? 0).toLocaleString()}
@@ -263,7 +280,11 @@ export default function SpecialEventsPage() {
         <div className="pulse-card pulse-card-interactive p-4">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Goal Conversion Rate</span>
-            <Target className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+            <Target
+              className="h-3.5 w-3.5"
+              style={{ color: MUTED_ICON_COLORS.success }}
+              aria-hidden="true"
+            />
           </div>
           <p className="mt-2 text-2xl font-bold tabular-nums text-white">
             {(summary?.goalConversionRate ?? 0).toFixed(1)}%
@@ -280,6 +301,7 @@ export default function SpecialEventsPage() {
           title={`Special Event Triggers Over Time (${range})`}
           subtitle="Time-series activity of custom & goal events"
           icon={<Activity className="h-4 w-4" aria-hidden="true" />}
+          iconColor="#a855f7"
         >
           <div className="h-60 w-full">
             {summary && summary.timeseries.length > 0 ? (
@@ -343,6 +365,7 @@ export default function SpecialEventsPage() {
           title="Triggers vs Unique Visitors"
           subtitle="Comparison across configured special events"
           icon={<Sparkles className="h-4 w-4" aria-hidden="true" />}
+          iconColor="#6366f1"
         >
           {eventComparisonBars.length === 0 ? (
             <div className="flex h-60 items-center justify-center text-xs text-slate-500">
@@ -428,7 +451,11 @@ export default function SpecialEventsPage() {
           </p>
         ) : specialEvents.length === 0 ? (
           <div className="rounded-xl border border-dashed border-zinc-800 bg-zinc-950/60 p-8 text-center">
-            <Sparkles className="mx-auto mb-3 h-8 w-8 text-indigo-400" aria-hidden="true" />
+            <Sparkles
+              className="mx-auto mb-3 h-8 w-8"
+              style={{ color: MUTED_ICON_COLORS.indigo }}
+              aria-hidden="true"
+            />
             <h3 className="text-sm font-semibold text-white">
               No special events configured yet
             </h3>
@@ -515,7 +542,7 @@ export default function SpecialEventsPage() {
                         </div>
                       </th>
                       <td data-label="Category" className="py-3 pr-4">
-                        <span className="inline-flex whitespace-nowrap rounded-md border border-slate-700/80 bg-slate-800/80 px-2 py-0.5 text-[11px] font-medium text-slate-200">
+                        <span className="inline-flex whitespace-nowrap rounded-md border border-zinc-800 bg-zinc-900/90 px-2 py-0.5 text-[11px] font-medium text-zinc-300">
                           {categoryLabelMap.get(ev.category) ?? ev.category}
                         </span>
                       </td>

@@ -20,6 +20,10 @@ import {
   useClientPagination,
 } from "@/components/TablePagination";
 import { ChartCard, ChartTooltipContent } from "@/components/charts/ChartCard";
+import {
+  MUTED_BADGE_STYLES,
+  MUTED_ICON_COLORS,
+} from "@/components/theme/mutedColors";
 
 const TAG_PALETTE = [
   "#818cf8",
@@ -84,6 +88,7 @@ export default function ClicksPage() {
           title="Most Clicked Elements"
           subtitle="Click volume vs unique visitors across top interactive targets"
           icon={<MousePointerClick className="h-4 w-4" aria-hidden="true" />}
+          iconColor="#818cf8"
         >
           {chartBars.length === 0 ? (
             <div className="flex h-60 items-center justify-center text-xs text-slate-500">
@@ -147,6 +152,7 @@ export default function ClicksPage() {
           title="HTML Element Tag Share & Outbound"
           subtitle="Target tag distribution plus external links & file downloads"
           icon={<Tags className="h-4 w-4" aria-hidden="true" />}
+          iconColor="#22d3ee"
         >
           <div className="space-y-4">
             {tagSlices.length === 0 ? (
@@ -213,12 +219,14 @@ export default function ClicksPage() {
                       <span className="flex min-w-0 items-center gap-2">
                         {item.kind === "download" ? (
                           <Download
-                            className="h-3.5 w-3.5 shrink-0 text-amber-400"
+                            className="h-3.5 w-3.5 shrink-0"
+                            style={{ color: MUTED_ICON_COLORS.warning }}
                             aria-hidden="true"
                           />
                         ) : (
                           <ExternalLink
-                            className="h-3.5 w-3.5 shrink-0 text-cyan-400"
+                            className="h-3.5 w-3.5 shrink-0"
+                            style={{ color: MUTED_ICON_COLORS.secondary }}
                             aria-hidden="true"
                           />
                         )}
@@ -245,7 +253,7 @@ export default function ClicksPage() {
             Everywhere Users Clicked
           </h2>
           {totalItems > 0 && (
-            <span className="rounded-full border border-slate-700 bg-slate-800/80 px-2 py-0.5 text-[11px] font-medium tabular-nums text-slate-200">
+            <span className="rounded-full border border-zinc-800 bg-zinc-900/90 px-2 py-0.5 text-[11px] font-medium tabular-nums text-zinc-300">
               {totalItems.toLocaleString()}
             </span>
           )}
@@ -299,7 +307,14 @@ export default function ClicksPage() {
                     className="hover:bg-slate-800/35"
                   >
                     <th scope="row" className="py-2.5 pr-4 font-normal">
-                      <span className="rounded-md border border-indigo-400/25 bg-indigo-500/10 px-1.5 py-0.5 font-mono text-[11px] text-indigo-300">
+                      <span
+                        className="rounded-md border px-1.5 py-0.5 font-mono text-[11px]"
+                        style={{
+                          backgroundColor: MUTED_BADGE_STYLES.indigo.bgcolor,
+                          borderColor: MUTED_BADGE_STYLES.indigo.borderColor,
+                          color: MUTED_BADGE_STYLES.indigo.color,
+                        }}
+                      >
                         &lt;{click.tag}&gt;
                       </span>
                     </th>

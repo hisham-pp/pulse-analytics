@@ -10,12 +10,14 @@ import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { alpha } from "@mui/material/styles";
+import { muteHexColor } from "../theme/mutedColors";
 import { CoreText } from "../core";
 
 export function ChartCard({
   title,
   subtitle,
   icon,
+  iconColor,
   action,
   footer,
   children,
@@ -24,11 +26,16 @@ export function ChartCard({
   title: string;
   subtitle?: string;
   icon?: ReactNode;
+  iconColor?: string;
   action?: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
   sx?: CardProps["sx"];
 }) {
+  const resolvedIconColor = iconColor
+    ? muteHexColor(iconColor)
+    : "text.secondary";
+
   return (
     <Card
       sx={{
@@ -57,7 +64,7 @@ export function ChartCard({
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
-                color: "text.secondary",
+                color: resolvedIconColor,
                 flexShrink: 0,
               }}
             >

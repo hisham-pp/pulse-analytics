@@ -6,6 +6,7 @@ import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import { createClient } from "@/lib/supabase/client";
 import { PROJECT_ROLE_META } from "@/lib/project-roles";
+import { MUTED_BADGE_STYLES } from "@/components/theme/mutedColors";
 import type { AnalyticsApp, ProjectRole } from "@/lib/types";
 import {
   CoreAlert,
@@ -146,9 +147,9 @@ export function UserSettingsTab({
                     width: 40,
                     height: 40,
                     borderRadius: "8px",
-                    bgcolor: "rgba(59, 130, 246, 0.12)",
-                    border: "1px solid rgba(59, 130, 246, 0.28)",
-                    color: "primary.light",
+                    bgcolor: MUTED_BADGE_STYLES.primary.bgcolor,
+                    border: `1px solid ${MUTED_BADGE_STYLES.primary.borderColor}`,
+                    color: MUTED_BADGE_STYLES.primary.color,
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",

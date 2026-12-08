@@ -1,6 +1,7 @@
 "use client";
 
-import { createTheme } from "@mui/material/styles";
+import { alpha, createTheme } from "@mui/material/styles";
+import { MUTED_BADGE_STYLES } from "./mutedColors";
 
 const primaryMain = "#3b82f6";
 const secondaryMain = "#0ea5e9";
@@ -15,6 +16,54 @@ const textSecondary = "#a1a1aa";
 const textMuted = "#71717a";
 const autofillBg = "#0a0f1a";
 const autofillBorder = "rgba(96, 165, 250, 0.55)";
+
+const CHIP_COLOR_ENTRIES = [
+  ["Primary", MUTED_BADGE_STYLES.primary],
+  ["Secondary", MUTED_BADGE_STYLES.secondary],
+  ["Success", MUTED_BADGE_STYLES.success],
+  ["Warning", MUTED_BADGE_STYLES.warning],
+  ["Error", MUTED_BADGE_STYLES.error],
+  ["Info", MUTED_BADGE_STYLES.info],
+] as const;
+
+const MUTED_CHIP_COLOR_OVERRIDES = Object.fromEntries(
+  CHIP_COLOR_ENTRIES.flatMap(([name, badge]) => [
+    [
+      `&.MuiChip-outlined.MuiChip-color${name}`,
+      {
+        color: badge.color,
+        backgroundColor: badge.bgcolor,
+        borderColor: badge.borderColor,
+        "&.MuiChip-clickable:hover": {
+          backgroundColor: badge.hoverBgcolor,
+        },
+        "& .MuiChip-deleteIcon": {
+          color: alpha(badge.color, 0.72),
+          "&:hover, &:active": {
+            color: badge.color,
+          },
+        },
+      },
+    ],
+    [
+      `&.MuiChip-filled.MuiChip-color${name}`,
+      {
+        color: badge.color,
+        backgroundColor: badge.filledBgcolor,
+        border: `1px solid ${badge.borderColor}`,
+        "&.MuiChip-clickable:hover": {
+          backgroundColor: badge.hoverBgcolor,
+        },
+        "& .MuiChip-deleteIcon": {
+          color: alpha(badge.color, 0.72),
+          "&:hover, &:active": {
+            color: badge.color,
+          },
+        },
+      },
+    ],
+  ]),
+);
 
 export const pulseTheme = createTheme({
   palette: {
@@ -308,6 +357,30 @@ export const pulseTheme = createTheme({
           borderRadius: 6,
           fontWeight: 500,
           fontSize: "0.75rem",
+          "& .MuiChip-icon": {
+            color: "inherit",
+          },
+          "&.MuiChip-outlined.MuiChip-colorDefault": {
+            color: textSecondary,
+            borderColor: borderSubtle,
+            backgroundColor: "rgba(255, 255, 255, 0.03)",
+            "&.MuiChip-clickable:hover": {
+              backgroundColor: "rgba(255, 255, 255, 0.07)",
+              borderColor: borderStrong,
+            },
+          },
+          "&.MuiChip-filled.MuiChip-colorDefault": {
+            color: textPrimary,
+            backgroundColor: "rgba(255, 255, 255, 0.06)",
+            border: `1px solid ${borderSubtle}`,
+            "&.MuiChip-clickable:hover": {
+              backgroundColor: "rgba(255, 255, 255, 0.1)",
+            },
+          },
+          ...MUTED_CHIP_COLOR_OVERRIDES,
+          "@media (forced-colors: active)": {
+            borderColor: "ButtonBorder",
+          },
           "&.MuiChip-sizeSmall .MuiChip-icon": {
             fontSize: "1em",
             marginLeft: 8,

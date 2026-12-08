@@ -24,6 +24,7 @@ import type {
   WebVitalSummaryItem,
 } from "@/lib/types";
 import { CoreToggleGroup } from "../core/CoreButton";
+import { MUTED_ICON_COLORS } from "../theme/mutedColors";
 import {
   CoreAlert,
   CoreChip,
@@ -137,6 +138,7 @@ export function WebVitalsGauges({
       title="Core Web Vitals (p75)"
       subtitle="Real-user 75th percentile thresholds across page loads"
       icon={<CoreIcon name="speed" size="small" />}
+      iconColor={theme.palette.success.main}
     >
       {!hasAny ? (
         <CoreEmptyState title="No Web Vitals samples captured yet" />
@@ -336,6 +338,7 @@ export function RouteWebVitalsChart({
       title={`Route ${metric} Comparison`}
       subtitle={`75th percentile ${meta.name} per route`}
       icon={<CoreIcon name="route" size="small" />}
+      iconColor={theme.palette.primary.light}
       action={
         <CoreToggleGroup
           value={metric}
@@ -439,6 +442,7 @@ export function FormsAndErrorsPanel({
           title="Form Completion & Abandonment"
           subtitle="Submit vs abandon rates across tracked forms"
           icon={<CoreIcon name="form" size="small" />}
+          iconColor={MUTED_ICON_COLORS.secondary}
         >
           {forms.length === 0 ? (
             <CoreEmptyState title="No form interactions captured in this range yet" />
@@ -500,11 +504,18 @@ export function FormsAndErrorsPanel({
         <ChartCard
           title="Runtime & Console Errors"
           subtitle="Uncaught exceptions and client errors grouped by message"
-          icon={<CoreIcon name="error" size="small" color="error" />}
+          icon={<CoreIcon name="error" size="small" />}
+          iconColor={MUTED_ICON_COLORS.error}
         >
           {errors.length === 0 ? (
             <CoreEmptyState
-              icon={<CoreIcon name="checkCircle" size={28} color="success" />}
+              icon={
+                <CoreIcon
+                  name="checkCircle"
+                  size={28}
+                  sx={{ color: MUTED_ICON_COLORS.success }}
+                />
+              }
               title="Zero runtime errors captured"
               description="Client exceptions will appear here with stack traces if triggered."
             />

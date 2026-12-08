@@ -62,6 +62,7 @@ export function ActivityClockChart({
           : "Activity cadence by hour of day and weekday"
       }
       icon={<CoreIcon name="clock" size="small" />}
+      iconColor={theme.palette.info.main}
       action={
         <CoreToggleGroup
           value={mode}

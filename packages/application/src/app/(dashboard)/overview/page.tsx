@@ -201,6 +201,7 @@ export default function OverviewPage() {
               value={kpi.value}
               subtitle={kpi.sub}
               icon={kpi.icon}
+              iconColor={kpi.color}
               badge={
                 kpi.spark && kpi.spark.length > 1 ? (
                   <MicroSparkline values={kpi.spark} color={kpi.color} />

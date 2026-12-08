@@ -27,6 +27,7 @@ import {
 import { FrictionTable } from "@/components/FrictionTable";
 import { FrictionDetailDrawer } from "@/components/FrictionDetailDrawer";
 import { ChartCard, ChartTooltipContent } from "@/components/charts/ChartCard";
+import { MUTED_BADGE_STYLES } from "@/components/theme/mutedColors";
 import type { FrictionItem } from "@/lib/types";
 
 export default function FrictionPage() {
@@ -106,7 +107,14 @@ export default function FrictionPage() {
                 Across {items.length} UI targets
               </p>
             </div>
-            <div className="rounded-xl border border-indigo-400/25 bg-indigo-500/10 p-2.5 text-indigo-300">
+            <div
+              className="rounded-xl border p-2.5"
+              style={{
+                backgroundColor: MUTED_BADGE_STYLES.indigo.bgcolor,
+                borderColor: MUTED_BADGE_STYLES.indigo.borderColor,
+                color: MUTED_BADGE_STYLES.indigo.color,
+              }}
+            >
               <AlertTriangle className="h-5 w-5" aria-hidden="true" />
             </div>
           </div>
@@ -116,14 +124,24 @@ export default function FrictionPage() {
           <div className="flex items-start justify-between">
             <div>
               <p className="text-xs font-medium text-slate-400">Rage Clicks</p>
-              <p className="mt-2 text-3xl font-bold tabular-nums text-rose-300">
+              <p
+                className="mt-2 text-3xl font-bold tabular-nums"
+                style={{ color: MUTED_BADGE_STYLES.rose.color }}
+              >
                 {summary.rageClickCount.toLocaleString()}
               </p>
               <p className="mt-1 text-[11px] text-slate-400">
                 Rapid repeated frustration clicks
               </p>
             </div>
-            <div className="rounded-xl border border-rose-400/25 bg-rose-500/10 p-2.5 text-rose-300">
+            <div
+              className="rounded-xl border p-2.5"
+              style={{
+                backgroundColor: MUTED_BADGE_STYLES.rose.bgcolor,
+                borderColor: MUTED_BADGE_STYLES.rose.borderColor,
+                color: MUTED_BADGE_STYLES.rose.color,
+              }}
+            >
               <Flame className="h-5 w-5" aria-hidden="true" />
             </div>
           </div>
@@ -133,14 +151,24 @@ export default function FrictionPage() {
           <div className="flex items-start justify-between">
             <div>
               <p className="text-xs font-medium text-slate-400">Dead Clicks</p>
-              <p className="mt-2 text-3xl font-bold tabular-nums text-amber-300">
+              <p
+                className="mt-2 text-3xl font-bold tabular-nums"
+                style={{ color: MUTED_BADGE_STYLES.warning.color }}
+              >
                 {summary.deadClickCount.toLocaleString()}
               </p>
               <p className="mt-1 text-[11px] text-slate-400">
                 Unresponsive non-interactive targets
               </p>
             </div>
-            <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 p-2.5 text-amber-300">
+            <div
+              className="rounded-xl border p-2.5"
+              style={{
+                backgroundColor: MUTED_BADGE_STYLES.warning.bgcolor,
+                borderColor: MUTED_BADGE_STYLES.warning.borderColor,
+                color: MUTED_BADGE_STYLES.warning.color,
+              }}
+            >
               <MousePointer2 className="h-5 w-5" aria-hidden="true" />
             </div>
           </div>
@@ -159,7 +187,7 @@ export default function FrictionPage() {
                 Captured console exceptions
               </p>
             </div>
-            <div className="rounded-xl border border-slate-700 bg-slate-800/70 p-2.5 text-slate-300">
+            <div className="rounded-xl border border-zinc-800 bg-zinc-900/80 p-2.5 text-zinc-400">
               <AlertCircle className="h-5 w-5" aria-hidden="true" />
             </div>
           </div>
@@ -171,7 +199,8 @@ export default function FrictionPage() {
         <ChartCard
           title="Friction Hotspots by Route"
           subtitle="Rage vs dead click distribution across pages"
-          icon={<Flame className="h-4 w-4 text-rose-400" aria-hidden="true" />}
+          icon={<Flame className="h-4 w-4" aria-hidden="true" />}
+          iconColor="#f43f5e"
         >
           {byRoute.length === 0 ? (
             <div className="flex h-52 items-center justify-center text-xs text-slate-500">
@@ -238,7 +267,8 @@ export default function FrictionPage() {
         <ChartCard
           title="Friction Signal Ratio"
           subtitle="Share of rage vs dead click UX issues"
-          icon={<AlertTriangle className="h-4 w-4 text-amber-400" aria-hidden="true" />}
+          icon={<AlertTriangle className="h-4 w-4" aria-hidden="true" />}
+          iconColor="#f59e0b"
         >
           {signalMix.length === 0 ? (
             <div className="flex h-52 items-center justify-center text-xs text-slate-500">

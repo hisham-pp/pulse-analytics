@@ -9,6 +9,7 @@ import { CoreBox, CoreDivider, CoreStack } from "@/components/core/CoreLayout";
 import { CoreDrawer } from "@/components/core/CoreOverlay";
 import { CoreCode, CoreText } from "@/components/core/CoreTypography";
 import { isSameFrictionItem } from "@/components/FrictionTable";
+import { MUTED_ICON_COLORS } from "@/components/theme/mutedColors";
 import type { FrictionItem } from "@/lib/types";
 
 interface Props {
@@ -160,7 +161,11 @@ function FrictionDetailContent({
           justifyContent="space-between"
         >
           <CoreStack direction="row" spacing={1} alignItems="center">
-            <CoreIcon name="code" size={16} color="primary" />
+            <CoreIcon
+              name="code"
+              size={16}
+              sx={{ color: MUTED_ICON_COLORS.primary }}
+            />
             <CoreText variant="subtitle2">CSS Selector</CoreText>
           </CoreStack>
           <CoreButton

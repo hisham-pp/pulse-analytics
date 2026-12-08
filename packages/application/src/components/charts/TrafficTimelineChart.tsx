@@ -88,6 +88,7 @@ export function TrafficTimelineChart({ data, range, loading }: Props) {
       title={`Traffic, Interactions & Events (${range})`}
       subtitle="Toggle series below or switch between area trend and discrete bars"
       icon={<CoreIcon name="activity" size="small" />}
+      iconColor={theme.palette.primary.light}
       action={
         <CoreToggleGroup
           value={chartType}

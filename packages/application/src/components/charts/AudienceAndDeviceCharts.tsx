@@ -139,6 +139,7 @@ export function AudienceCompositionCard({
       title="Composition & Split"
       subtitle="Device share, returning rate & active dwell ratio"
       icon={<CoreIcon name="pieChart" size="small" />}
+      iconColor={theme.palette.secondary.main}
       action={
         <CoreToggleGroup
           value={view}
@@ -331,6 +332,7 @@ export function EventMixChart({
       title="Telemetry Signal Mix"
       subtitle="Proportional volume across captured event categories"
       icon={<CoreIcon name="layers" size="small" />}
+      iconColor="#a855f7"
       action={
         <CoreChip
           size="small"

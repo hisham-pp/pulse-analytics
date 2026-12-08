@@ -25,6 +25,7 @@ import { CoreIconify } from "@/components/core/CoreIconify";
 import { CoreTextField } from "@/components/core/CoreInput";
 import { CoreDialog } from "@/components/core/CoreOverlay";
 import { CoreTabs } from "@/components/core/CoreTabs";
+import { MUTED_ICON_COLORS } from "@/components/theme/mutedColors";
 import { resolveWebsiteIcon } from "@/components/core/iconMappings";
 
 const MAX_CARD_ITEMS = 6;
@@ -708,7 +709,11 @@ export function ReferrersCard({
                   size={14}
                 />
               ) : (
-                <CoreIcon name="label" size={14} color="primary" />
+                <CoreIcon
+                  name="label"
+                  size={14}
+                  sx={{ color: MUTED_ICON_COLORS.primary }}
+                />
               )}
             </Box>
           ),

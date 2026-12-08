@@ -131,6 +131,7 @@ export function BehaviorTab({ metrics }: Props) {
             value={`${metrics.bounceRate.toFixed(1)}%`}
             subtitle="Single-page sessions"
             icon="trendingDown"
+            iconColor={theme.palette.warning.main}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
@@ -139,6 +140,7 @@ export function BehaviorTab({ metrics }: Props) {
             value={metrics.avgSessionDepth.toFixed(2)}
             subtitle="Pageviews per session"
             icon="layers"
+            iconColor={theme.palette.primary.light}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
@@ -147,6 +149,7 @@ export function BehaviorTab({ metrics }: Props) {
             value={`${returningShare}%`}
             subtitle={`${metrics.returningVisitors.toLocaleString()} returning · ${metrics.newVisitors.toLocaleString()} new`}
             icon="users"
+            iconColor={theme.palette.secondary.main}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
@@ -155,6 +158,7 @@ export function BehaviorTab({ metrics }: Props) {
             value={`${stickiness}%`}
             subtitle={`DAU/MAU · Active ${formatDuration(metrics.avgActiveMs ?? 0)}`}
             icon="clock"
+            iconColor={theme.palette.info.main}
           />
         </Grid>
       </Grid>
@@ -164,6 +168,7 @@ export function BehaviorTab({ metrics }: Props) {
         title="Active Users (DAU / WAU / MAU)"
         subtitle="Rolling 1-day, 7-day, and 30-day unique active visitors"
         icon={<CoreIcon name="activity" size="small" />}
+        iconColor={theme.palette.primary.light}
         action={
           <CoreChip
             size="small"

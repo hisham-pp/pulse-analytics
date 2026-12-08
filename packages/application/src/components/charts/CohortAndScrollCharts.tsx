@@ -12,6 +12,7 @@ import {
   YAxis,
 } from "recharts";
 import type { CohortRow, ScrollPageItem } from "@/lib/types";
+import { MUTED_BADGE_STYLES } from "@/components/theme/mutedColors";
 import { ChartCard, ChartTooltipContent } from "./ChartCard";
 
 const WEEK_OFFSETS = [0, 1, 2, 3, 4, 5, 6, 7] as const;
@@ -22,6 +23,7 @@ export function CohortRetentionMatrix({ cohorts }: { cohorts: CohortRow[] }) {
       title="Weekly Retention Cohorts"
       subtitle="Percentage of first-seen visitors returning in subsequent weeks"
       icon={<Grid3X3 className="h-4 w-4" aria-hidden="true" />}
+      iconColor="#6366f1"
     >
       {cohorts.length === 0 ? (
         <div className="flex h-48 items-center justify-center text-xs text-slate-500">
@@ -138,6 +140,7 @@ export function ScrollDepthChart({
       title="Scroll Depth & Page Engagement"
       subtitle="Average scroll reach (%) and active dwell time across top routes"
       icon={<ScrollText className="h-4 w-4" aria-hidden="true" />}
+      iconColor="#0ea5e9"
     >
       {chartData.length === 0 ? (
         <div className="flex h-56 items-center justify-center text-xs text-slate-500">
@@ -214,14 +217,19 @@ export function ScrollDepthChart({
                 </div>
                 <div className="grid grid-cols-4 gap-1.5 text-[10px] tabular-nums">
                   {[
-                    { label: "25%", val: row.r25, color: "bg-indigo-500/35 text-indigo-200" },
-                    { label: "50%", val: row.r50, color: "bg-cyan-500/30 text-cyan-200" },
-                    { label: "75%", val: row.r75, color: "bg-emerald-500/30 text-emerald-200" },
-                    { label: "100%", val: row.r100, color: "bg-amber-500/30 text-amber-200" },
+                    { label: "25%", val: row.r25, badge: MUTED_BADGE_STYLES.indigo },
+                    { label: "50%", val: row.r50, badge: MUTED_BADGE_STYLES.secondary },
+                    { label: "75%", val: row.r75, badge: MUTED_BADGE_STYLES.success },
+                    { label: "100%", val: row.r100, badge: MUTED_BADGE_STYLES.warning },
                   ].map((m) => (
                     <div
                       key={m.label}
-                      className={`rounded-md px-1.5 py-0.5 text-center font-medium ${m.color}`}
+                      className="rounded-md border px-1.5 py-0.5 text-center font-medium"
+                      style={{
+                        backgroundColor: m.badge.bgcolor,
+                        borderColor: m.badge.borderColor,
+                        color: m.badge.color,
+                      }}
                     >
                       {m.label}: {m.val}%
                     </div>

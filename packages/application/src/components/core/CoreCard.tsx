@@ -7,8 +7,17 @@ import CardContent from "@mui/material/CardContent";
 import Divider from "@mui/material/Divider";
 import Paper, { type PaperProps } from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
+import { MUTED_ICON_COLORS, muteHexColor } from "../theme/mutedColors";
 import { CoreIcon, type CoreIconName } from "./CoreIcon";
 import { CoreText, type CoreTextTone } from "./CoreTypography";
+
+const MUTED_ICON_BY_TONE: Partial<Record<CoreTextTone, string>> = {
+  accent: MUTED_ICON_COLORS.primary,
+  success: MUTED_ICON_COLORS.success,
+  warning: MUTED_ICON_COLORS.warning,
+  error: MUTED_ICON_COLORS.error,
+  info: MUTED_ICON_COLORS.info,
+};
 
 export type CorePaperProps<C extends ElementType = "div"> = PaperProps<
   C,
@@ -110,6 +119,7 @@ export function CoreStatCard({
   value,
   subtitle,
   icon,
+  iconColor,
   tone = "primary",
   badge,
 }: {
@@ -117,9 +127,14 @@ export function CoreStatCard({
   value: string | number;
   subtitle?: string;
   icon: CoreIconName;
+  iconColor?: string;
   tone?: CoreTextTone;
   badge?: ReactNode;
 }) {
+  const resolvedIconColor = iconColor
+    ? muteHexColor(iconColor)
+    : (MUTED_ICON_BY_TONE[tone] ?? "text.secondary");
+
   return (
     <Card sx={{ height: "100%" }}>
       <CardContent sx={{ p: 2, "&:last-child": { pb: 2 } }}>
@@ -133,7 +148,7 @@ export function CoreStatCard({
           </CoreText>
           <Box
             sx={{
-              color: "text.secondary",
+              color: resolvedIconColor,
               display: "inline-flex",
               alignItems: "center",
               flexShrink: 0,

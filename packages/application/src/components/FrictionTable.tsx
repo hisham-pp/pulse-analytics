@@ -5,6 +5,10 @@ import {
   TablePagination,
   useClientPagination,
 } from "@/components/TablePagination";
+import {
+  MUTED_BADGE_STYLES,
+  MUTED_ICON_COLORS,
+} from "@/components/theme/mutedColors";
 import type { FrictionItem } from "@/lib/types";
 
 interface Props {
@@ -53,7 +57,7 @@ export function FrictionTable({ items, selectedItem, onViewDetails }: Props) {
           <h2 className="text-sm font-semibold text-white">
             Detected Friction Signals
           </h2>
-          <span className="rounded-full border border-slate-700 bg-slate-800/80 px-2 py-0.5 text-[11px] font-medium tabular-nums text-slate-200">
+          <span className="rounded-full border border-zinc-800 bg-zinc-900/90 px-2 py-0.5 text-[11px] font-medium tabular-nums text-zinc-300">
             {totalItems.toLocaleString()}
           </span>
         </div>
@@ -110,20 +114,38 @@ export function FrictionTable({ items, selectedItem, onViewDetails }: Props) {
                       {item.signal === "rage_click" ? (
                         <>
                           <MousePointer2
-                            className="h-4 w-4 shrink-0 text-rose-400"
+                            className="h-4 w-4 shrink-0"
+                            style={{ color: MUTED_ICON_COLORS.rose }}
                             aria-hidden="true"
                           />
-                          <span className="whitespace-nowrap rounded-full border border-rose-500/30 bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-medium text-rose-300">
+                          <span
+                            className="whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
+                            style={{
+                              backgroundColor: MUTED_BADGE_STYLES.rose.bgcolor,
+                              borderColor: MUTED_BADGE_STYLES.rose.borderColor,
+                              color: MUTED_BADGE_STYLES.rose.color,
+                            }}
+                          >
                             Rage Click
                           </span>
                         </>
                       ) : (
                         <>
                           <MousePointer2
-                            className="h-4 w-4 shrink-0 text-amber-400"
+                            className="h-4 w-4 shrink-0"
+                            style={{ color: MUTED_ICON_COLORS.warning }}
                             aria-hidden="true"
                           />
-                          <span className="whitespace-nowrap rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-medium text-amber-300">
+                          <span
+                            className="whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
+                            style={{
+                              backgroundColor:
+                                MUTED_BADGE_STYLES.warning.bgcolor,
+                              borderColor:
+                                MUTED_BADGE_STYLES.warning.borderColor,
+                              color: MUTED_BADGE_STYLES.warning.color,
+                            }}
+                          >
                             Dead Click
                           </span>
                         </>

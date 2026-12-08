@@ -19,6 +19,10 @@ import {
   CoreTextField,
 } from "@/components/core";
 import {
+  MUTED_BADGE_STYLES,
+  MUTED_ICON_COLORS,
+} from "@/components/theme/mutedColors";
+import {
   useGetSpecialEventsQuery,
   useRunFunnelAnalysisMutation,
 } from "@/store/services/analyticsApi";
@@ -187,7 +191,11 @@ export function FunnelBuilder({
               }}
             >
               <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
-                <CoreIcon name="autoAwesome" size={14} color="primary" />
+                <CoreIcon
+                  name="autoAwesome"
+                  size={14}
+                  sx={{ color: MUTED_ICON_COLORS.primary }}
+                />
                 <CoreText variant="caption" tone="secondary" sx={{ fontWeight: 500 }}>
                   Quick Presets:
                 </CoreText>
@@ -217,10 +225,10 @@ export function FunnelBuilder({
                       width: 30,
                       height: 30,
                       borderRadius: "50%",
-                      bgcolor: alpha(theme.palette.primary.main, 0.14),
+                      bgcolor: MUTED_BADGE_STYLES.primary.bgcolor,
                       border: "1px solid",
-                      borderColor: alpha(theme.palette.primary.main, 0.35),
-                      color: "primary.light",
+                      borderColor: MUTED_BADGE_STYLES.primary.borderColor,
+                      color: MUTED_BADGE_STYLES.primary.color,
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
@@ -415,8 +423,10 @@ export function FunnelBuilder({
                             width: 20,
                             height: 20,
                             borderRadius: "50%",
-                            bgcolor: alpha(theme.palette.primary.main, 0.2),
-                            color: "primary.light",
+                            bgcolor: MUTED_BADGE_STYLES.primary.filledBgcolor,
+                            border: "1px solid",
+                            borderColor: MUTED_BADGE_STYLES.primary.borderColor,
+                            color: MUTED_BADGE_STYLES.primary.color,
                             fontSize: "0.6875rem",
                             fontWeight: 700,
                             display: "inline-flex",

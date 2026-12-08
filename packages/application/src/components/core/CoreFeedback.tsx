@@ -9,6 +9,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import LinearProgress from "@mui/material/LinearProgress";
 import Skeleton from "@mui/material/Skeleton";
 import Tooltip, { type TooltipProps } from "@mui/material/Tooltip";
+import { MUTED_ICON_COLORS } from "../theme/mutedColors";
 import { CoreIcon } from "./CoreIcon";
 
 export type CoreChipProps = ChipProps;
@@ -123,7 +124,9 @@ export function CoreEmptyState({
         color: "text.secondary",
       }}
     >
-      {icon ? <Box sx={{ mb: 1.5, color: "primary.light" }}>{icon}</Box> : null}
+      {icon ? (
+        <Box sx={{ mb: 1.5, color: MUTED_ICON_COLORS.primary }}>{icon}</Box>
+      ) : null}
       <Box sx={{ fontSize: "0.9375rem", fontWeight: 600, color: "text.primary" }}>
         {title}
       </Box>

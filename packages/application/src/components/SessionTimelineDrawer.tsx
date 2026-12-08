@@ -16,6 +16,7 @@ import {
 } from "@/components/core/CoreFeedback";
 import { CoreDrawer } from "@/components/core/CoreOverlay";
 import { CoreCode } from "@/components/core/CoreTypography";
+import { MUTED_ICON_COLORS } from "@/components/theme/mutedColors";
 import { buildSpecialEventMap } from "@/components/SpecialEventBadge";
 import type { SpecialEventDefinition } from "@/lib/types";
 import {
@@ -114,16 +115,22 @@ function EventIcon({
       />
     );
   }
-  const color =
+  const iconColor =
     eventType === "error"
-      ? "error"
+      ? MUTED_ICON_COLORS.error
       : eventType === "pageview"
-        ? "info"
+        ? MUTED_ICON_COLORS.info
         : eventType === "custom"
-          ? "warning"
-          : "primary";
+          ? MUTED_ICON_COLORS.warning
+          : MUTED_ICON_COLORS.primary;
 
-  return <CoreIcon name={getEventIconName(eventType)} size={16} color={color} />;
+  return (
+    <CoreIcon
+      name={getEventIconName(eventType)}
+      size={16}
+      sx={{ color: iconColor }}
+    />
+  );
 }
 
 export function SessionTimelineDrawer({
