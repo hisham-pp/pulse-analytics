@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { saveSelectedAppId } from "@/hooks/useDashboardContext";
 import { canDeleteProject, canEditProject } from "@/lib/project-roles";
 import type { AnalyticsApp, ProjectRole } from "@/lib/types";
 import {
@@ -127,6 +128,7 @@ export function GeneralSettingsTab({
       await deleteApp(currentApp.id).unwrap();
       setConfirmDeleteOpen(false);
       const nextApp = apps.find((a) => a.id !== currentApp.id);
+      saveSelectedAppId(nextApp?.id ?? "");
       router.replace(nextApp ? `/settings?appId=${nextApp.id}` : "/overview");
     } catch (err) {
       setDeleteError(

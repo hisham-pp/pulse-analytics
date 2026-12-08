@@ -20,7 +20,10 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { useDashboardSummary } from "@/hooks/useDashboardContext";
+import {
+  buildScopedSearchParams,
+  useDashboardSummary,
+} from "@/hooks/useDashboardContext";
 import { FrictionTable } from "@/components/FrictionTable";
 import { FrictionDetailDrawer } from "@/components/FrictionDetailDrawer";
 import { ChartCard, ChartTooltipContent } from "@/components/charts/ChartCard";
@@ -29,7 +32,7 @@ import type { FrictionItem } from "@/lib/types";
 export default function FrictionPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { data: summary, isLoading: loading } = useDashboardSummary(15000);
+  const { selectedAppId, data: summary, isLoading: loading } = useDashboardSummary(15000);
   const [drawerState, setDrawerState] = useState<{
     item: FrictionItem | null;
     open: boolean;
@@ -79,7 +82,7 @@ export default function FrictionPage() {
   ].filter((s) => s.value > 0);
 
   function filterLiveStreamByPath(path: string, signal: FrictionItem["signal"]) {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = buildScopedSearchParams(searchParams, selectedAppId);
     params.set("path", path);
     params.set("eventType", signal);
     setDrawerState((prev) => ({ ...prev, open: false }));

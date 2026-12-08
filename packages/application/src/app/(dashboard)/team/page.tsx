@@ -3,6 +3,10 @@
 import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  buildScopedSearchParams,
+  useDashboardContext,
+} from "@/hooks/useDashboardContext";
+import {
   CoreEmptyState,
   CoreSectionCard,
   CoreSpinner,
@@ -11,12 +15,13 @@ import {
 export default function TeamRedirectPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { selectedAppId } = useDashboardContext();
 
   useEffect(() => {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = buildScopedSearchParams(searchParams, selectedAppId);
     params.set("tab", "team");
     router.replace(`/settings?${params.toString()}`);
-  }, [router, searchParams]);
+  }, [router, searchParams, selectedAppId]);
 
   return (
     <CoreSectionCard>

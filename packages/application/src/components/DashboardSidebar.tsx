@@ -16,6 +16,7 @@ import { BrandWordmark } from "@/components/BrandLogo";
 import { CoreIcon, type CoreIconName } from "@/components/core/CoreIcon";
 import { CoreIconButton } from "@/components/core/CoreButton";
 import { CoreChip } from "@/components/core/CoreFeedback";
+import { useDashboardContext } from "@/hooks/useDashboardContext";
 
 export const SIDEBAR_WIDTH = 252;
 
@@ -169,15 +170,19 @@ export function DashboardSidebar({
 }: Props) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { selectedAppId } = useDashboardContext();
 
   const preservedQuery = useMemo(() => {
     const params = new URLSearchParams();
     for (const key of PRESERVED_PARAMS) {
-      const value = searchParams.get(key);
+      const value =
+        key === "appId"
+          ? selectedAppId || searchParams.get(key)
+          : searchParams.get(key);
       if (value) params.set(key, value);
     }
     return params.toString();
-  }, [searchParams]);
+  }, [searchParams, selectedAppId]);
 
   const drawerContent = (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>

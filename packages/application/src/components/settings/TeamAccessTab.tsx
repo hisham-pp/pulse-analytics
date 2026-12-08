@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { saveSelectedAppId } from "@/hooks/useDashboardContext";
 import {
   canManageProjectMembers,
   INVITABLE_ROLE_OPTIONS,
@@ -174,6 +175,7 @@ function TeamAccessContent({
 
       if (res.leftProject) {
         const nextApp = apps.find((a) => a.id !== currentApp.id);
+        saveSelectedAppId(nextApp?.id ?? "");
         const params = new URLSearchParams(searchParams.toString());
         params.delete("tab");
         if (nextApp) {

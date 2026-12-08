@@ -2,7 +2,10 @@
 
 import { useCallback, useMemo } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useDashboardContext } from "@/hooks/useDashboardContext";
+import {
+  replaceSearchParams,
+  useDashboardContext,
+} from "@/hooks/useDashboardContext";
 import type { ProjectRole } from "@/lib/types";
 import { GeneralSettingsTab } from "@/components/settings/GeneralSettingsTab";
 import { SdkInstallationTab } from "@/components/settings/SdkInstallationTab";
@@ -61,20 +64,15 @@ export default function SettingsPage() {
 
   const handleTabChange = useCallback(
     (nextTab: SettingsTabId) => {
-      const current = window.location.search.replace(/^\?/, "");
-      const params = new URLSearchParams(current);
-      if (nextTab === "general") {
-        params.delete("tab");
-      } else {
-        params.set("tab", nextTab);
-      }
-      const next = params.toString();
-      if (next !== current) {
-        const nextUrl = next ? `${pathname}?${next}` : pathname;
-        window.history.replaceState(null, "", nextUrl);
-      }
+      replaceSearchParams(pathname, selectedAppId, (params) => {
+        if (nextTab === "general") {
+          params.delete("tab");
+        } else {
+          params.set("tab", nextTab);
+        }
+      });
     },
-    [pathname],
+    [pathname, selectedAppId],
   );
 
   const currentUserRole: ProjectRole = currentApp?.role ?? "viewer";

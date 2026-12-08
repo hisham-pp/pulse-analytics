@@ -3,7 +3,10 @@
 import { useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Globe, MonitorCheck, Repeat, Users } from "lucide-react";
-import { useDashboardSummary } from "@/hooks/useDashboardContext";
+import {
+  buildScopedSearchParams,
+  useDashboardSummary,
+} from "@/hooks/useDashboardContext";
 import {
   BrowserIcon,
   CountryFlag,
@@ -19,7 +22,7 @@ import {
 export default function UsersPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { data: summary, isLoading: loading } = useDashboardSummary(15000);
+  const { selectedAppId, data: summary, isLoading: loading } = useDashboardSummary(15000);
   const users = useMemo(() => summary?.users ?? [], [summary?.users]);
   const {
     page,
@@ -31,7 +34,7 @@ export default function UsersPage() {
   } = useClientPagination(users, 25);
 
   const openUserDrawer = (identity: string) => {
-    const params = new URLSearchParams(searchParams);
+    const params = buildScopedSearchParams(searchParams, selectedAppId);
     params.set("visitor", identity);
     router.push(`/users?${params.toString()}`, { scroll: false });
   };

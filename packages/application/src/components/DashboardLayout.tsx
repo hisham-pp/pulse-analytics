@@ -23,13 +23,19 @@ import {
   type TabId,
 } from "@/components/DashboardSidebar";
 import { SessionTimelineDrawer } from "@/components/SessionTimelineDrawer";
+import {
+  DashboardAppProvider,
+  replaceSearchParams,
+  saveSelectedAppId,
+  useSavedAppId,
+} from "@/hooks/useDashboardContext";
 import { CoreAutocomplete } from "@/components/core/CoreAutocomplete";
 import {
   CoreButton,
   CoreIconButton,
   CoreToggleGroup,
 } from "@/components/core/CoreButton";
-import { CoreAlert } from "@/components/core/CoreFeedback";
+import { CoreAlert, CoreSpinner } from "@/components/core/CoreFeedback";
 import { CoreTextField } from "@/components/core/CoreInput";
 import { CoreDialog } from "@/components/core/CoreOverlay";
 import { useAppDispatch } from "@/store/hooks";
@@ -48,6 +54,7 @@ interface Props {
 }
 
 const VALID_RANGES: ReadonlySet<string> = new Set(["24h", "7d", "30d", "90d"]);
+const REDIRECT_ROUTES: ReadonlySet<string> = new Set(["/setup", "/team"]);
 const RANGE_OPTIONS = [
   { value: "24h" as const, label: "24h" },
   { value: "7d" as const, label: "7d" },
@@ -78,13 +85,26 @@ export function DashboardLayoutClient({
   const [appError, setAppError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
+  const savedAppId = useSavedAppId();
   const urlAppId = searchParams.get("appId") || "";
+  const hasValidUrlApp = Boolean(
+    urlAppId && apps.some((a) => a.id === urlAppId),
+  );
+  const isResolvingApp =
+    apps.length > 0 && !hasValidUrlApp && savedAppId === undefined;
+
   const selectedAppId = useMemo(() => {
-    if (urlAppId && apps.some((a) => a.id === urlAppId)) {
+    if (hasValidUrlApp) {
       return urlAppId;
     }
+    if (savedAppId === undefined) {
+      return "";
+    }
+    if (savedAppId && apps.some((a) => a.id === savedAppId)) {
+      return savedAppId;
+    }
     return apps[0]?.id || "";
-  }, [apps, urlAppId]);
+  }, [apps, hasValidUrlApp, urlAppId, savedAppId]);
 
   const rawRange = searchParams.get("range") || "7d";
   const range: TimeRange = VALID_RANGES.has(rawRange)
@@ -141,29 +161,41 @@ export function DashboardLayoutClient({
 
   const replaceParams = useCallback(
     (mutate: (params: URLSearchParams) => void) => {
-      const current = window.location.search.replace(/^\?/, "");
-      const params = new URLSearchParams(current);
-      mutate(params);
-      const next = params.toString();
-      if (next !== current) {
-        const nextUrl = next ? `${pathname}?${next}` : pathname;
-        window.history.replaceState(null, "", nextUrl);
-      }
+      replaceSearchParams(pathname, selectedAppId, mutate);
     },
-    [pathname],
+    [pathname, selectedAppId],
   );
 
   useEffect(() => {
-    if (!selectedAppId || urlAppId === selectedAppId) return;
-    replaceParams((params) => {
-      params.set("appId", selectedAppId);
-    });
-  }, [selectedAppId, urlAppId, replaceParams]);
+    if (isResolvingApp) return;
+    if (selectedAppId) {
+      saveSelectedAppId(selectedAppId);
+    } else if (apps.length === 0 && savedAppId) {
+      saveSelectedAppId("");
+    }
+  }, [isResolvingApp, selectedAppId, apps.length, savedAppId]);
+
+  // Use router.replace instead of window.history.replaceState on initial mount:
+  // child useEffects run before Next.js AppRouter's effect patches replaceState,
+  // so calling history.replaceState here would update the URL bar without
+  // updating useSearchParams().
+  useEffect(() => {
+    if (isResolvingApp || !selectedAppId || urlAppId === selectedAppId) return;
+    if (REDIRECT_ROUTES.has(pathname)) return;
+    const current = searchParams.toString();
+    const params = new URLSearchParams(current);
+    params.set("appId", selectedAppId);
+    const next = params.toString();
+    if (next !== current) {
+      router.replace(`${pathname}?${next}`, { scroll: false });
+    }
+  }, [isResolvingApp, selectedAppId, urlAppId, pathname, searchParams, router]);
 
   const selectedApp = apps.find((a) => a.id === selectedAppId) ?? null;
 
   const handleAppChange = useCallback(
     (appId: string) => {
+      saveSelectedAppId(appId);
       replaceParams((params) => {
         params.set("appId", appId);
         params.delete("country");
@@ -254,6 +286,7 @@ export function DashboardLayoutClient({
       setNewAppName("");
       setNewAppSlug("");
       setShowNewAppModal(false);
+      saveSelectedAppId(created.id);
 
       const params = new URLSearchParams(searchParams.toString());
       params.set("appId", created.id);
@@ -265,20 +298,27 @@ export function DashboardLayoutClient({
   }
 
   return (
-    <Box
-      sx={{
-        display: "flex",
-        minHeight: "100vh",
-        bgcolor: "background.default",
-        color: "text.primary",
-      }}
-    >
-      <DashboardSidebar
-        activeTab={(pathname.split("/")[1] as TabId) || "overview"}
-        onTabChange={(tab) => router.push(`/${tab}`)}
-        mobileOpen={mobileNavOpen}
-        onMobileClose={() => setMobileNavOpen(false)}
-      />
+    <DashboardAppProvider appId={selectedAppId}>
+      <Box
+        sx={{
+          display: "flex",
+          minHeight: "100vh",
+          bgcolor: "background.default",
+          color: "text.primary",
+        }}
+      >
+        <DashboardSidebar
+          activeTab={(pathname.split("/")[1] as TabId) || "overview"}
+          onTabChange={(tab) =>
+            router.push(
+              selectedAppId
+                ? `/${tab}?appId=${encodeURIComponent(selectedAppId)}`
+                : `/${tab}`,
+            )
+          }
+          mobileOpen={mobileNavOpen}
+          onMobileClose={() => setMobileNavOpen(false)}
+        />
 
       <Box
         sx={{
@@ -432,7 +472,13 @@ export function DashboardLayoutClient({
             </Box>
           )}
 
-          {children}
+          {isResolvingApp ? (
+            <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}>
+              <CoreSpinner size={28} />
+            </Box>
+          ) : (
+            children
+          )}
         </Container>
       </Box>
 
@@ -515,6 +561,7 @@ export function DashboardLayoutClient({
         onClose={handleCloseDrawer}
       />
     </Box>
+    </DashboardAppProvider>
   );
 }
 

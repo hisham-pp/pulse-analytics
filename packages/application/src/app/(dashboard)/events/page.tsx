@@ -2,7 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useDashboardContext } from "@/hooks/useDashboardContext";
+import {
+  buildScopedSearchParams,
+  useDashboardContext,
+} from "@/hooks/useDashboardContext";
 import { BrowserIcon, CountryFlag } from "@/components/AnalyticsIcons";
 import {
   buildSpecialEventMap,
@@ -74,7 +77,7 @@ export default function EventsPage() {
   const currentPage = data?.page ?? requestedPage;
 
   function openVisitorTimeline(identity: string) {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = buildScopedSearchParams(searchParams, selectedAppId);
     params.set("visitor", identity);
     router.push(`/events?${params.toString()}`, { scroll: false });
   }

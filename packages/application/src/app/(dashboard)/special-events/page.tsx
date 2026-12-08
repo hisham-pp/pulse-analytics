@@ -37,7 +37,10 @@ import {
   type SpecialEventPrefill,
 } from "@/components/SpecialEventModal";
 import { SpecialEventSnippetModal } from "@/components/SpecialEventSnippetModal";
-import { useDashboardSummary } from "@/hooks/useDashboardContext";
+import {
+  buildScopedSearchParams,
+  useDashboardSummary,
+} from "@/hooks/useDashboardContext";
 import { canEditProject } from "@/lib/project-roles";
 import type {
   CustomEventSummaryItem,
@@ -167,7 +170,7 @@ export default function SpecialEventsPage() {
   }
 
   function filterLiveStreamByEvent(eventKey: string) {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = buildScopedSearchParams(searchParams, selectedAppId);
     params.set("eventName", eventKey);
     router.push(`/events?${params.toString()}`);
   }

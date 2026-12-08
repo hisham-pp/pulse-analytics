@@ -10,7 +10,10 @@ import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { alpha, useTheme } from "@mui/material/styles";
-import { useDashboardSummary } from "@/hooks/useDashboardContext";
+import {
+  buildScopedSearchParams,
+  useDashboardSummary,
+} from "@/hooks/useDashboardContext";
 import { BreakdownCard, ReferrersCard } from "@/components/OverviewBreakdowns";
 import {
   buildSpecialEventMap,
@@ -58,7 +61,7 @@ export default function OverviewPage() {
     skip: !selectedAppId,
   });
 
-  const queryStr = searchParams.toString();
+  const queryStr = buildScopedSearchParams(searchParams, selectedAppId).toString();
   const specialEventsHref = queryStr
     ? `/special-events?${queryStr}`
     : "/special-events";
