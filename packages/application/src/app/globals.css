@@ -186,3 +186,14 @@ dialog::backdrop {
     opacity: 0.4;
   }
 }
+
+@keyframes roll {
+  0% {
+    transform: translateY(-1.2em);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}

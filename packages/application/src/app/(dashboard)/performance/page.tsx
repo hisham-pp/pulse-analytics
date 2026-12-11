@@ -4,6 +4,7 @@ import CardContent from "@mui/material/CardContent";
 import Grid from "@mui/material/Grid";
 import Stack from "@mui/material/Stack";
 import { useTheme } from "@mui/material/styles";
+import { Gauge, Clock, FileText, AlertCircle, CheckCircle } from "lucide-react";
 import { useDashboardSummary } from "@/hooks/useDashboardContext";
 import {
   FormsAndErrorsPanel,
@@ -11,9 +12,11 @@ import {
   WebVitalsGauges,
 } from "@/components/charts/WebVitalsPanel";
 import { ScrollDepthChart } from "@/components/charts/CohortAndScrollCharts";
-import { CoreCard, CoreStatCard } from "@/components/core/CoreCard";
+import { CoreCard } from "@/components/core/CoreCard";
 import { CoreEmptyState, CoreSpinner } from "@/components/core/CoreFeedback";
 import { CoreIcon } from "@/components/core/CoreIcon";
+import { StatsCard } from "@/components/StatsCard";
+import { MUTED_ICON_COLORS } from "@/components/theme/mutedColors";
 
 function formatDuration(ms: number): string {
   if (!ms || ms <= 0) return "0s";
@@ -71,53 +74,55 @@ export default function PerformancePage() {
     <Stack spacing={3}>
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <CoreStatCard
-            label='Vitals Passing "Good"'
+          <StatsCard
+            label="Vitals Passing Good"
             value={`${goodVitalsCount} / ${summary.webVitals.length || 4}`}
             subtitle="Core Web Vitals p75 thresholds"
-            icon="speed"
+            icon={<Gauge className="h-4 w-4" />}
             iconColor={
               goodVitalsCount === (summary.webVitals.length || 4)
-                ? theme.palette.success.main
-                : theme.palette.primary.light
+                ? MUTED_ICON_COLORS.success
+                : MUTED_ICON_COLORS.indigo
             }
-            tone={
-              goodVitalsCount === (summary.webVitals.length || 4)
-                ? "success"
-                : "primary"
-            }
+            size="small"
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <CoreStatCard
+          <StatsCard
             label="Active Engagement Avg"
             value={formatDuration(summary.avgActiveMs)}
             subtitle={`Total dwell: ${formatDuration(summary.avgDurationMs)}`}
-            icon="clock"
-            iconColor={theme.palette.info.main}
+            icon={<Clock className="h-4 w-4" />}
+            iconColor={MUTED_ICON_COLORS.secondary}
+            size="small"
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <CoreStatCard
+          <StatsCard
             label="Form Completion Rate"
             value={avgFormCompletion === "—" ? "—" : `${avgFormCompletion}%`}
             subtitle={`Across ${totalForms} tracked form${totalForms === 1 ? "" : "s"}`}
-            icon="form"
-            iconColor={theme.palette.secondary.main}
+            icon={<FileText className="h-4 w-4" />}
+            iconColor={MUTED_ICON_COLORS.warning}
+            size="small"
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <CoreStatCard
+          <StatsCard
             label="Captured JS Errors"
             value={summary.errorCount}
             subtitle={`${summary.errors.length} distinct error signature${summary.errors.length === 1 ? "" : "s"}`}
-            icon={summary.errorCount > 0 ? "error" : "checkCircle"}
-            iconColor={
-              summary.errorCount > 0
-                ? theme.palette.error.main
-                : theme.palette.success.main
+            icon={
+              summary.errorCount > 0 ? (
+                <AlertCircle className="h-4 w-4" />
+              ) : (
+                <CheckCircle className="h-4 w-4" />
+              )
             }
-            tone={summary.errorCount > 0 ? "error" : "success"}
+            iconColor={
+              summary.errorCount > 0 ? MUTED_ICON_COLORS.error : MUTED_ICON_COLORS.success
+            }
+            size="small"
           />
         </Grid>
       </Grid>

@@ -7,6 +7,12 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useTheme } from "@mui/material/styles";
 import {
+  TrendingDown,
+  Layers,
+  Users,
+  Clock,
+} from "lucide-react";
+import {
   Area,
   AreaChart,
   CartesianGrid,
@@ -37,7 +43,8 @@ import {
   CohortRetentionMatrix,
   ScrollDepthChart,
 } from "@/components/charts/CohortAndScrollCharts";
-import { CoreStatCard } from "@/components/core/CoreCard";
+import { StatsCard } from "@/components/StatsCard";
+import { MUTED_ICON_COLORS } from "@/components/theme/mutedColors";
 import { CoreChip } from "@/components/core/CoreFeedback";
 import { CoreIcon } from "@/components/core/CoreIcon";
 
@@ -126,39 +133,43 @@ export function BehaviorTab({ metrics }: Props) {
       {/* Behavioral KPIs */}
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <CoreStatCard
+          <StatsCard
             label="Bounce Rate"
             value={`${metrics.bounceRate.toFixed(1)}%`}
             subtitle="Single-page sessions"
-            icon="trendingDown"
-            iconColor={theme.palette.warning.main}
+            icon={<TrendingDown className="h-4 w-4" />}
+            iconColor={MUTED_ICON_COLORS.warning}
+            size="small"
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <CoreStatCard
+          <StatsCard
             label="Avg Session Depth"
             value={metrics.avgSessionDepth.toFixed(2)}
             subtitle="Pageviews per session"
-            icon="layers"
-            iconColor={theme.palette.primary.light}
+            icon={<Layers className="h-4 w-4" />}
+            iconColor={MUTED_ICON_COLORS.indigo}
+            size="small"
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <CoreStatCard
+          <StatsCard
             label="Returning vs New"
             value={`${returningShare}%`}
             subtitle={`${metrics.returningVisitors.toLocaleString()} returning · ${metrics.newVisitors.toLocaleString()} new`}
-            icon="users"
-            iconColor={theme.palette.secondary.main}
+            icon={<Users className="h-4 w-4" />}
+            iconColor={MUTED_ICON_COLORS.secondary}
+            size="small"
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <CoreStatCard
+          <StatsCard
             label="Stickiness & Active Time"
             value={`${stickiness}%`}
             subtitle={`DAU/MAU · Active ${formatDuration(metrics.avgActiveMs ?? 0)}`}
-            icon="clock"
-            iconColor={theme.palette.info.main}
+            icon={<Clock className="h-4 w-4" />}
+            iconColor={MUTED_ICON_COLORS.secondary}
+            size="small"
           />
         </Grid>
       </Grid>

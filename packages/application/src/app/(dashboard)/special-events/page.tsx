@@ -27,6 +27,7 @@ import {
 } from "recharts";
 import { ChartCard, ChartTooltipContent } from "@/components/charts/ChartCard";
 import { MUTED_ICON_COLORS } from "@/components/theme/mutedColors";
+import { StatsCard } from "@/components/StatsCard";
 import { SPECIAL_EVENT_CATEGORIES } from "@/lib/special-events";
 import { SpecialEventBadge } from "@/components/SpecialEventBadge";
 import {
@@ -226,73 +227,38 @@ export default function SpecialEventsPage() {
 
       {/* KPI Cards */}
       <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="pulse-card pulse-card-interactive p-4">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Configured Events</span>
-            <Sparkles
-              className="h-3.5 w-3.5"
-              style={{ color: MUTED_ICON_COLORS.indigo }}
-              aria-hidden="true"
-            />
-          </div>
-          <p className="mt-2 text-2xl font-bold tabular-nums text-white">
-            {specialEvents.length}
-          </p>
-          <p className="mt-1 text-[11px] text-slate-400">
-            {goalCount} marked as conversion goal
-          </p>
-        </div>
-
-        <div className="pulse-card pulse-card-interactive p-4">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Special Triggers ({range})</span>
-            <Zap
-              className="h-3.5 w-3.5"
-              style={{ color: MUTED_ICON_COLORS.warning }}
-              aria-hidden="true"
-            />
-          </div>
-          <p className="mt-2 text-2xl font-bold tabular-nums text-white">
-            {(summary?.totalCustomEvents ?? 0).toLocaleString()}
-          </p>
-          <p className="mt-1 text-[11px] text-slate-400">
-            Across {(summary?.customEvents ?? []).length} distinct event IDs
-          </p>
-        </div>
-
-        <div className="pulse-card pulse-card-interactive p-4">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Unique Visitors</span>
-            <Users
-              className="h-3.5 w-3.5"
-              style={{ color: MUTED_ICON_COLORS.secondary }}
-              aria-hidden="true"
-            />
-          </div>
-          <p className="mt-2 text-2xl font-bold tabular-nums text-white">
-            {(summary?.uniqueCustomVisitors ?? 0).toLocaleString()}
-          </p>
-          <p className="mt-1 text-[11px] text-slate-400">
-            Triggered at least 1 custom event
-          </p>
-        </div>
-
-        <div className="pulse-card pulse-card-interactive p-4">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Goal Conversion Rate</span>
-            <Target
-              className="h-3.5 w-3.5"
-              style={{ color: MUTED_ICON_COLORS.success }}
-              aria-hidden="true"
-            />
-          </div>
-          <p className="mt-2 text-2xl font-bold tabular-nums text-white">
-            {(summary?.goalConversionRate ?? 0).toFixed(1)}%
-          </p>
-          <p className="mt-1 text-[11px] text-slate-400">
-            {summary?.goalConversionSessions ?? 0} of {totalSessions} sessions
-          </p>
-        </div>
+        <StatsCard
+          label="Configured Events"
+          value={specialEvents.length}
+          icon={<Sparkles className="h-3.5 w-3.5" />}
+          iconColor={MUTED_ICON_COLORS.indigo}
+          subtitle={`${goalCount} marked as conversion goal`}
+          size="small"
+        />
+        <StatsCard
+          label={`Special Triggers (${range})`}
+          value={(summary?.totalCustomEvents ?? 0).toLocaleString()}
+          icon={<Zap className="h-3.5 w-3.5" />}
+          iconColor={MUTED_ICON_COLORS.warning}
+          subtitle={`Across ${(summary?.customEvents ?? []).length} distinct event IDs`}
+          size="small"
+        />
+        <StatsCard
+          label="Unique Visitors"
+          value={(summary?.uniqueCustomVisitors ?? 0).toLocaleString()}
+          icon={<Users className="h-3.5 w-3.5" />}
+          iconColor={MUTED_ICON_COLORS.secondary}
+          subtitle="Triggered at least 1 custom event"
+          size="small"
+        />
+        <StatsCard
+          label="Goal Conversion Rate"
+          value={`${(summary?.goalConversionRate ?? 0).toFixed(1)}%`}
+          icon={<Target className="h-3.5 w-3.5" />}
+          iconColor={MUTED_ICON_COLORS.success}
+          subtitle={`${summary?.goalConversionSessions ?? 0} of ${totalSessions} sessions`}
+          size="small"
+        />
       </section>
 
       {/* Special Event Charts */}

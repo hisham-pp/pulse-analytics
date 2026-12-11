@@ -19,6 +19,7 @@ import {
   useClientPagination,
 } from "@/components/TablePagination";
 import { MUTED_ICON_COLORS } from "@/components/theme/mutedColors";
+import { StatsCard } from "@/components/StatsCard";
 
 export default function UsersPage() {
   const router = useRouter();
@@ -54,61 +55,31 @@ export default function UsersPage() {
     <div className="space-y-6">
       {/* Audience Quick Summary Strip */}
       <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="pulse-card pulse-card-interactive p-4">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Total Visitors</span>
-            <Users
-              className="h-4 w-4"
-              style={{ color: MUTED_ICON_COLORS.indigo }}
-              aria-hidden="true"
-            />
-          </div>
-          <p className="mt-2 text-2xl font-bold tabular-nums text-white">
-            {totalItems.toLocaleString()}
-          </p>
-        </div>
-
-        <div className="pulse-card pulse-card-interactive p-4">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Identified Users</span>
-            <MonitorCheck
-              className="h-4 w-4"
-              style={{ color: MUTED_ICON_COLORS.success }}
-              aria-hidden="true"
-            />
-          </div>
-          <p className="mt-2 text-2xl font-bold tabular-nums text-white">
-            {identifiedCount.toLocaleString()}
-          </p>
-        </div>
-
-        <div className="pulse-card pulse-card-interactive p-4">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Returning Visitors</span>
-            <Repeat
-              className="h-4 w-4"
-              style={{ color: MUTED_ICON_COLORS.secondary }}
-              aria-hidden="true"
-            />
-          </div>
-          <p className="mt-2 text-2xl font-bold tabular-nums text-white">
-            {returningCount.toLocaleString()}
-          </p>
-        </div>
-
-        <div className="pulse-card pulse-card-interactive p-4">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Top Country</span>
-            <Globe
-              className="h-4 w-4"
-              style={{ color: MUTED_ICON_COLORS.warning }}
-              aria-hidden="true"
-            />
-          </div>
-          <p className="mt-2 truncate text-lg font-bold text-white">
-            {topCountry ? formatCountryName(topCountry) : "—"}
-          </p>
-        </div>
+        <StatsCard
+          label="Total Visitors"
+          value={totalItems.toLocaleString()}
+          icon={<Users className="h-4 w-4" />}
+          iconColor={MUTED_ICON_COLORS.indigo}
+        />
+        <StatsCard
+          label="Identified Users"
+          value={identifiedCount.toLocaleString()}
+          icon={<MonitorCheck className="h-4 w-4" />}
+          iconColor={MUTED_ICON_COLORS.success}
+        />
+        <StatsCard
+          label="Returning Visitors"
+          value={returningCount.toLocaleString()}
+          icon={<Repeat className="h-4 w-4" />}
+          iconColor={MUTED_ICON_COLORS.secondary}
+        />
+        <StatsCard
+          label="Top Country"
+          value={topCountry ? formatCountryName(topCountry) : "—"}
+          icon={<Globe className="h-4 w-4" />}
+          iconColor={MUTED_ICON_COLORS.warning}
+          variant="truncate"
+        />
       </section>
 
       <section className="pulse-card p-5">

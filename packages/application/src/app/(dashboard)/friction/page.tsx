@@ -27,7 +27,8 @@ import {
 import { FrictionTable } from "@/components/FrictionTable";
 import { FrictionDetailDrawer } from "@/components/FrictionDetailDrawer";
 import { ChartCard, ChartTooltipContent } from "@/components/charts/ChartCard";
-import { MUTED_BADGE_STYLES } from "@/components/theme/mutedColors";
+import { StatsCard } from "@/components/StatsCard";
+import { MUTED_BADGE_STYLES, MUTED_ICON_COLORS } from "@/components/theme/mutedColors";
 import type { FrictionItem } from "@/lib/types";
 
 export default function FrictionPage() {
@@ -94,104 +95,38 @@ export default function FrictionPage() {
     <div className="space-y-6">
       {/* KPI Cards */}
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="pulse-card pulse-card-interactive p-5">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-xs font-medium text-slate-400">
-                Total Friction Signals
-              </p>
-              <p className="mt-2 text-3xl font-bold tabular-nums text-white">
-                {totalFriction.toLocaleString()}
-              </p>
-              <p className="mt-1 text-[11px] text-slate-400">
-                Across {items.length} UI targets
-              </p>
-            </div>
-            <div
-              className="rounded-xl border p-2.5"
-              style={{
-                backgroundColor: MUTED_BADGE_STYLES.indigo.bgcolor,
-                borderColor: MUTED_BADGE_STYLES.indigo.borderColor,
-                color: MUTED_BADGE_STYLES.indigo.color,
-              }}
-            >
-              <AlertTriangle className="h-5 w-5" aria-hidden="true" />
-            </div>
-          </div>
-        </div>
-
-        <div className="pulse-card pulse-card-interactive p-5">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-xs font-medium text-slate-400">Rage Clicks</p>
-              <p
-                className="mt-2 text-3xl font-bold tabular-nums"
-                style={{ color: MUTED_BADGE_STYLES.rose.color }}
-              >
-                {summary.rageClickCount.toLocaleString()}
-              </p>
-              <p className="mt-1 text-[11px] text-slate-400">
-                Rapid repeated frustration clicks
-              </p>
-            </div>
-            <div
-              className="rounded-xl border p-2.5"
-              style={{
-                backgroundColor: MUTED_BADGE_STYLES.rose.bgcolor,
-                borderColor: MUTED_BADGE_STYLES.rose.borderColor,
-                color: MUTED_BADGE_STYLES.rose.color,
-              }}
-            >
-              <Flame className="h-5 w-5" aria-hidden="true" />
-            </div>
-          </div>
-        </div>
-
-        <div className="pulse-card pulse-card-interactive p-5">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-xs font-medium text-slate-400">Dead Clicks</p>
-              <p
-                className="mt-2 text-3xl font-bold tabular-nums"
-                style={{ color: MUTED_BADGE_STYLES.warning.color }}
-              >
-                {summary.deadClickCount.toLocaleString()}
-              </p>
-              <p className="mt-1 text-[11px] text-slate-400">
-                Unresponsive non-interactive targets
-              </p>
-            </div>
-            <div
-              className="rounded-xl border p-2.5"
-              style={{
-                backgroundColor: MUTED_BADGE_STYLES.warning.bgcolor,
-                borderColor: MUTED_BADGE_STYLES.warning.borderColor,
-                color: MUTED_BADGE_STYLES.warning.color,
-              }}
-            >
-              <MousePointer2 className="h-5 w-5" aria-hidden="true" />
-            </div>
-          </div>
-        </div>
-
-        <div className="pulse-card pulse-card-interactive p-5">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-xs font-medium text-slate-400">
-                Runtime Errors
-              </p>
-              <p className="mt-2 text-3xl font-bold tabular-nums text-white">
-                {summary.errorCount.toLocaleString()}
-              </p>
-              <p className="mt-1 text-[11px] text-slate-400">
-                Captured console exceptions
-              </p>
-            </div>
-            <div className="rounded-xl border border-zinc-800 bg-zinc-900/80 p-2.5 text-zinc-400">
-              <AlertCircle className="h-5 w-5" aria-hidden="true" />
-            </div>
-          </div>
-        </div>
+        <StatsCard
+          label="Total Friction Signals"
+          value={totalFriction.toLocaleString()}
+          subtitle={`Across ${items.length} UI targets`}
+          icon={<AlertTriangle className="h-4 w-4" />}
+          iconColor={MUTED_ICON_COLORS.indigo}
+          size="small"
+        />
+        <StatsCard
+          label="Rage Clicks"
+          value={summary.rageClickCount.toLocaleString()}
+          subtitle="Rapid repeated frustration clicks"
+          icon={<Flame className="h-4 w-4" />}
+          iconColor={MUTED_ICON_COLORS.error}
+          size="small"
+        />
+        <StatsCard
+          label="Dead Clicks"
+          value={summary.deadClickCount.toLocaleString()}
+          subtitle="Unresponsive non-interactive targets"
+          icon={<MousePointer2 className="h-4 w-4" />}
+          iconColor={MUTED_ICON_COLORS.warning}
+          size="small"
+        />
+        <StatsCard
+          label="Runtime Errors"
+          value={summary.errorCount.toLocaleString()}
+          subtitle="Captured console exceptions"
+          icon={<AlertCircle className="h-4 w-4" />}
+          iconColor={MUTED_ICON_COLORS.secondary}
+          size="small"
+        />
       </section>
 
       {/* Friction Charts */}

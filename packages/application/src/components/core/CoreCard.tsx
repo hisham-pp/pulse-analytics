@@ -10,6 +10,7 @@ import Stack from "@mui/material/Stack";
 import { MUTED_ICON_COLORS, muteHexColor } from "../theme/mutedColors";
 import { CoreIcon, type CoreIconName } from "./CoreIcon";
 import { CoreText, type CoreTextTone } from "./CoreTypography";
+import { NumberFlowValue } from "@/components/NumberFlowValue";
 
 const MUTED_ICON_BY_TONE: Partial<Record<CoreTextTone, string>> = {
   accent: MUTED_ICON_COLORS.primary,
@@ -168,7 +169,10 @@ export function CoreStatCard({
           }}
         >
           <CoreText variant="h5" tone={tone} tabular sx={{ fontWeight: 700 }}>
-            {typeof value === "number" ? value.toLocaleString() : value}
+            <NumberFlowValue 
+              value={value} 
+              fallback={typeof value === "string" ? value : "—"}
+            />
           </CoreText>
           {badge}
         </Stack>
