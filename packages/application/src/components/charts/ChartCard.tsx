@@ -1,6 +1,7 @@
 "use client";
+"use client";
 
-import { type ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import Box from "@mui/material/Box";
 import Card, { type CardProps } from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
@@ -304,6 +305,18 @@ export function MicroSparkline({
   color?: string;
   height?: number;
 }) {
+  const svgRef = useRef<SVGSVGElement>(null);
+
+  useEffect(() => {
+    if (!svgRef.current || !values || values.length < 2) return;
+
+    // Trigger animation by adding/removing class
+    svgRef.current.classList.remove("animate-draw");
+    // Force reflow to restart animation
+    svgRef.current.getBoundingClientRect();
+    svgRef.current.classList.add("animate-draw");
+  }, [values]);
+
   if (!values || values.length < 2) return null;
 
   const width = 96;
@@ -327,14 +340,47 @@ export function MicroSparkline({
 
   return (
     <Box
+      ref={svgRef}
       component="svg"
       viewBox={`0 0 ${width} ${height}`}
       aria-hidden="true"
+      className="animate-draw"
       sx={{
         width: 96,
         height,
         flexShrink: 0,
         overflow: "visible",
+        "& path:last-of-type": {
+          strokeDasharray: width * 2,
+          strokeDashoffset: width * 2,
+          animation: "sparklineDraw 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards",
+        },
+        "& path:first-of-type": {
+          opacity: 0,
+          animation: "sparklineFade 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s forwards",
+        },
+        "&.animate-draw path:last-of-type": {
+          animation: "sparklineDraw 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards",
+        },
+        "&.animate-draw path:first-of-type": {
+          animation: "sparklineFade 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s forwards",
+        },
+        "@keyframes sparklineDraw": {
+          "0%": {
+            strokeDashoffset: width * 2,
+          },
+          "100%": {
+            strokeDashoffset: 0,
+          },
+        },
+        "@keyframes sparklineFade": {
+          "0%": {
+            opacity: 0,
+          },
+          "100%": {
+            opacity: 0.12,
+          },
+        },
       }}
     >
       <path d={areaPath} fill={color} fillOpacity={0.12} />
