@@ -38,59 +38,105 @@ export async function GET(request: NextRequest) {
       ? { [filters.propKey]: filters.propValue }
       : null;
 
-  const [eventsRes, sessionsRes, retentionRes, transitionsRes, specialEventsRes] =
-    await Promise.all([
-      supabase
-        .from("analytics_events")
-        .select("*")
-        .eq("app_id", appId)
-        .gte("created_at", since)
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
-        .limit(15000),
-      supabase
-        .from("analytics_sessions")
-        .select("*")
-        .eq("app_id", appId)
-        .gte("started_at", since)
-        .order("started_at", { ascending: false })
-        .limit(5000),
-      supabase.rpc("get_analytics_retention", {
-        p_app_id: appId,
-        p_since: since,
-        p_country: filters.country || null,
-        p_browser: filters.browser || null,
-        p_os: filters.os || null,
-        p_device: filters.device || null,
-        p_utm_source: filters.utmSource || null,
-        p_path: filters.path || null,
-        p_props_filter: propsFilter,
-      }),
-      supabase.rpc("get_analytics_path_transitions", {
-        p_app_id: appId,
-        p_since: since,
-        p_country: filters.country || null,
-        p_browser: filters.browser || null,
-        p_os: filters.os || null,
-        p_device: filters.device || null,
-        p_utm_source: filters.utmSource || null,
-        p_props_filter: propsFilter,
-      }),
-      supabase
-        .from("analytics_special_events")
-        .select("event_key, is_goal")
-        .eq("app_id", appId),
-    ]);
+  // Fetch all events and sessions in the time range (paginate if needed)
+  const allEvents: AnalyticsEventRow[] = [];
+  const allSessions: AnalyticsSessionRow[] = [];
 
-  if (eventsRes.error) {
-    return NextResponse.json(
-      { error: eventsRes.error.message },
-      { status: 500 },
-    );
+  // Fetch events with pagination to bypass Supabase limits
+  let eventsFrom = 0;
+  let hasMoreEvents = true;
+  while (hasMoreEvents) {
+    const eventsRes = await supabase
+      .from("analytics_events")
+      .select("*")
+      .eq("app_id", appId)
+      .gte("created_at", since)
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(eventsFrom, eventsFrom + 9999);
+
+    if (eventsRes.error) {
+      return NextResponse.json(
+        { error: eventsRes.error.message },
+        { status: 500 },
+      );
+    }
+
+    const events = eventsRes.data || [];
+    if (events.length === 0) {
+      hasMoreEvents = false;
+    } else {
+      allEvents.push(...events);
+      eventsFrom += events.length;
+      // Stop after fetching reasonable amount of data
+      if (allEvents.length >= 50000) {
+        hasMoreEvents = false;
+      }
+    }
   }
-  if (sessionsRes.error) {
+
+  // Fetch sessions with pagination
+  let sessionsFrom = 0;
+  let hasMoreSessions = true;
+  while (hasMoreSessions) {
+    const sessionsRes = await supabase
+      .from("analytics_sessions")
+      .select("*")
+      .eq("app_id", appId)
+      .gte("started_at", since)
+      .order("started_at", { ascending: true })
+      .range(sessionsFrom, sessionsFrom + 4999);
+
+    if (sessionsRes.error) {
+      return NextResponse.json(
+        { error: sessionsRes.error.message },
+        { status: 500 },
+      );
+    }
+
+    const sessions = sessionsRes.data || [];
+    if (sessions.length === 0) {
+      hasMoreSessions = false;
+    } else {
+      allSessions.push(...sessions);
+      sessionsFrom += sessions.length;
+      if (allSessions.length >= 15000) {
+        hasMoreSessions = false;
+      }
+    }
+  }
+
+  const [retentionRes, transitionsRes, specialEventsRes] = await Promise.all([
+    supabase.rpc("get_analytics_retention", {
+      p_app_id: appId,
+      p_since: since,
+      p_country: filters.country || null,
+      p_browser: filters.browser || null,
+      p_os: filters.os || null,
+      p_device: filters.device || null,
+      p_utm_source: filters.utmSource || null,
+      p_path: filters.path || null,
+      p_props_filter: propsFilter,
+    }),
+    supabase.rpc("get_analytics_path_transitions", {
+      p_app_id: appId,
+      p_since: since,
+      p_country: filters.country || null,
+      p_browser: filters.browser || null,
+      p_os: filters.os || null,
+      p_device: filters.device || null,
+      p_utm_source: filters.utmSource || null,
+      p_props_filter: propsFilter,
+    }),
+    supabase
+      .from("analytics_special_events")
+      .select("event_key, is_goal")
+      .eq("app_id", appId),
+  ]);
+
+  if (retentionRes.error) {
     return NextResponse.json(
-      { error: sessionsRes.error.message },
+      { error: retentionRes.error.message },
       { status: 500 },
     );
   }
@@ -108,8 +154,8 @@ export async function GET(request: NextRequest) {
     .map((row) => row.event_key);
 
   const summary = buildDashboardSummary({
-    allEvents: (eventsRes.data ?? []) as AnalyticsEventRow[],
-    allSessions: (sessionsRes.data ?? []) as AnalyticsSessionRow[],
+    allEvents,
+    allSessions,
     filters,
     activitySeries: Array.isArray(retentionPayload.activity)
       ? retentionPayload.activity

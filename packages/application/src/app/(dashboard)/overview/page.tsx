@@ -141,54 +141,54 @@ export default function OverviewPage() {
     color: string;
     spark?: number[];
   }> = [
-    {
-      label: "Pageviews",
-      value: totalViews,
-      sub: `${(summary?.avgSessionDepth ?? 0).toFixed(1)} pages / session`,
-      icon: "barChart",
-      color: theme.palette.primary.light,
-      spark: sparkSeries.pageviews,
-    },
-    {
-      label: "Unique Visitors",
-      value: summary?.uniqueVisitors ?? 0,
-      sub: `${summary?.newVisitors ?? 0} new · ${summary?.returningVisitors ?? 0} returning`,
-      icon: "users",
-      color: theme.palette.secondary.main,
-      spark: sparkSeries.visitors,
-    },
-    {
-      label: "Sessions",
-      value: summary?.totalSessions ?? 0,
-      sub: `Bounce ${(summary?.bounceRate ?? 0).toFixed(1)}%`,
-      icon: "globe",
-      color: "#a855f7",
-      spark: sparkSeries.visitors,
-    },
-    {
-      label: "Total Clicks",
-      value: totalClicks,
-      sub: clickRatio,
-      icon: "click",
-      color: theme.palette.success.main,
-      spark: sparkSeries.clicks,
-    },
-    {
-      label: "Goal Rate",
-      value: `${(summary?.goalConversionRate ?? 0).toFixed(1)}%`,
-      sub: `${summary?.goalConversionSessions ?? 0} goal sessions`,
-      icon: "autoAwesome",
-      color: theme.palette.warning.main,
-      spark: sparkSeries.custom,
-    },
-    {
-      label: "Avg. Dwell",
-      value: formatDuration(summary?.avgDurationMs ?? 0),
-      sub: `Active ${formatDuration(summary?.avgActiveMs ?? 0)} · ${summary?.identifiedUsers ?? 0} ID'd`,
-      icon: "clock",
-      color: theme.palette.info.main,
-    },
-  ];
+      {
+        label: "Pageviews",
+        value: totalViews,
+        sub: `${(summary?.avgSessionDepth ?? 0).toFixed(1)} pages / session`,
+        icon: "barChart",
+        color: theme.palette.primary.light,
+        spark: sparkSeries.pageviews,
+      },
+      {
+        label: "Unique Visitors",
+        value: summary?.uniqueVisitors ?? 0,
+        sub: `${summary?.newVisitors ?? 0} new · ${summary?.returningVisitors ?? 0} returning`,
+        icon: "users",
+        color: theme.palette.secondary.main,
+        spark: sparkSeries.visitors,
+      },
+      {
+        label: "Sessions",
+        value: summary?.totalSessions ?? 0,
+        sub: `Bounce ${(summary?.bounceRate ?? 0).toFixed(1)}%`,
+        icon: "globe",
+        color: "#a855f7",
+        spark: sparkSeries.visitors,
+      },
+      {
+        label: "Total Clicks",
+        value: totalClicks,
+        sub: clickRatio,
+        icon: "click",
+        color: theme.palette.success.main,
+        spark: sparkSeries.clicks,
+      },
+      {
+        label: "Goal Rate",
+        value: `${(summary?.goalConversionRate ?? 0).toFixed(1)}%`,
+        sub: `${summary?.goalConversionSessions ?? 0} goal sessions`,
+        icon: "autoAwesome",
+        color: theme.palette.warning.main,
+        spark: sparkSeries.custom,
+      },
+      {
+        label: "Avg. Dwell",
+        value: formatDuration(summary?.avgDurationMs ?? 0),
+        sub: `Active ${formatDuration(summary?.avgActiveMs ?? 0)} · ${summary?.identifiedUsers ?? 0} ID'd`,
+        icon: "clock",
+        color: theme.palette.info.main,
+      },
+    ];
 
   return (
     <Stack spacing={3}>
